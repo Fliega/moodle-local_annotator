@@ -1,0 +1,78 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_annotator/admin_stepper
+
+    @copyright 2026 Fliega (https://github.com/Fliega)
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Compact progress bar shown on top of every settings page, and the full setup
+    assistant when "compact" is false.
+
+    Example context (json):
+    {
+        "compact": true, "progress": 75, "passed": 6, "total": 8, "ready": false, "assistanturl": "#",
+        "next": {"title": "Collaboration and safety", "url": "#"},
+        "steps": [
+            {"number": 1, "title": "Activation", "description": "Switch the plugin on.", "url": "#", "current": true,
+             "done": false, "ok": true, "warning": false, "error": false, "checks": []},
+            {"number": 2, "title": "Collaboration and safety", "description": "Defaults.", "url": "#", "current": false,
+             "done": false, "ok": false, "warning": true, "error": false, "checks": []}
+        ]
+    }
+}}
+<div class="lannot-setup{{#compact}} lannot-setup--compact{{/compact}}">
+    <div class="lannot-setup__top">
+        <div class="lannot-setup__progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{progress}}"
+            aria-label="{{#str}}setupprogress, local_annotator{{/str}}">
+            <span style="width: {{progress}}%"></span>
+        </div>
+        <span class="small text-body-secondary">{{#str}}checkspassed, local_annotator, { "passed": {{passed}}, "total": {{total}} }{{/str}}</span>
+        {{#compact}}<a class="small ms-auto" href="{{assistanturl}}">{{#str}}opensetupassistant, local_annotator{{/str}}</a>{{/compact}}
+    </div>
+    <ol class="lannot-steps">
+        {{#steps}}
+        <li class="lannot-step{{#current}} lannot-step--current{{/current}}{{#done}} lannot-step--done{{/done}}">
+            <a href="{{url}}" {{#current}}aria-current="step"{{/current}}>
+                <span class="lannot-step__num{{#warning}} lannot-step__num--warn{{/warning}}{{#error}} lannot-step__num--error{{/error}}">
+                    {{#error}}!{{/error}}{{^error}}{{number}}{{/error}}
+                </span>
+                <span class="lannot-step__text">
+                    <span class="lannot-step__title">{{title}}</span>
+                    {{^compact}}<span class="lannot-step__desc">{{description}}</span>{{/compact}}
+                </span>
+            </a>
+            {{^compact}}
+            <ul class="lannot-checks list-unstyled">
+                {{#checks}}
+                <li class="lannot-check{{#isok}} lannot-check--ok{{/isok}}{{#iswarning}} lannot-check--warn{{/iswarning}}{{#iserror}} lannot-check--error{{/iserror}}{{#isinfo}} lannot-check--info{{/isinfo}}">
+                    <span class="lannot-check__icon" aria-hidden="true">{{#isok}}{{#pix}}i/valid, core{{/pix}}{{/isok}}{{#iswarning}}{{#pix}}i/warning, core{{/pix}}{{/iswarning}}{{#iserror}}{{#pix}}i/invalid, core{{/pix}}{{/iserror}}{{#isinfo}}{{#pix}}i/info, core{{/pix}}{{/isinfo}}</span>
+                    <span><span class="visually-hidden">{{status}}:</span> {{message}}{{#advice}}<span class="d-block small text-body-secondary">{{advice}}</span>{{/advice}}</span>
+                </li>
+                {{/checks}}
+            </ul>
+            {{/compact}}
+        </li>
+        {{/steps}}
+    </ol>
+    {{#compact}}{{#next}}
+    <p class="lannot-setup__next small mb-0">{{#str}}nextstep, local_annotator{{/str}} <a href="{{url}}">{{title}} →</a></p>
+    {{/next}}{{/compact}}
+    {{^compact}}
+    {{#ready}}<div class="alert alert-success mt-3 mb-0">{{#str}}setupready, local_annotator{{/str}}</div>{{/ready}}
+    {{/compact}}
+</div>

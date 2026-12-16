@@ -1,0 +1,54 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_annotator/thread
+
+    @copyright 2026 Fliega (https://github.com/Fliega)
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Replies of a shared note or prompt with the reply form.
+
+    Example context (json):
+    {
+        "itemid": 4, "replies": [{"id": 1, "authorname": "Liam Chen", "bodyhtml": "Agreed, especially in maths.",
+        "isown": false, "pending": false, "candelete": false, "timeago": "5 min ago"}],
+        "blindlocked": false, "hiddencount": 0, "canreply": true
+    }
+}}
+<ol class="lannot-replies list-unstyled mb-2">
+    {{#replies}}
+    <li class="lannot-reply{{#pending}} lannot-reply--pending{{/pending}}" data-replyid="{{id}}">
+        <div class="lannot-reply__head"><strong>{{authorname}}</strong> <span class="text-body-secondary small">{{timeago}}</span>
+            {{#pending}}<span class="lannot-badge lannot-badge--pending">{{#str}}pending, local_annotator{{/str}}</span>{{/pending}}
+            {{#candelete}}<button type="button" class="btn btn-link btn-sm p-0 ms-auto lannot-iconbtn" data-action="delete-reply"
+                title="{{#str}}delete, core{{/str}}">{{#pix}}i/trash, core, {{#str}}delete, core{{/str}}{{/pix}}</button>{{/candelete}}
+        </div>
+        <div class="lannot-reply__body">{{{bodyhtml}}}</div>
+    </li>
+    {{/replies}}
+</ol>
+{{#blindlocked}}
+<div class="alert alert-warning small py-2">{{#str}}blindreplies, local_annotator, {{hiddencount}}{{/str}}</div>
+{{/blindlocked}}
+{{#canreply}}
+<form class="lannot-replyform" data-region="replyform">
+    <label class="visually-hidden" for="lannot-reply-{{itemid}}">{{#str}}yourreply, local_annotator{{/str}}</label>
+    <textarea id="lannot-reply-{{itemid}}" class="form-control form-control-sm" rows="2" required
+        placeholder="{{#str}}yourreply, local_annotator{{/str}}"></textarea>
+    <button type="submit" class="btn btn-primary btn-sm mt-1">{{#str}}reply, local_annotator{{/str}}</button>
+</form>
+{{/canreply}}

@@ -1,0 +1,57 @@
+# Changelog
+
+Maintained by [Fliega](https://github.com/Fliega).
+
+## 1.0.6 (2026-12-11)
+
+- Fixed: dragged board cards stayed greyed out and their new position was not saved. The card
+  is now placed on drop, with a position marker while dragging, so the browser always completes
+  the drag. The move endpoint no longer validates two contexts in one request.
+- "Drop a card here" is a hint, not a control: it only shows in empty columns and while dragging.
+- Moves update the column counters and show a confirmation toast.
+
+## 1.0.5 (2026-12-11)
+
+- Fixed: editing a note failed with "Invalid parameter value" and "Share" did nothing. Optional
+  parameters of `local_annotator_update_annotation` shifted position when some were omitted;
+  they now default to null so every value stays in its own field.
+- Share, save, delete and quick highlights show a confirmation toast. Own shared notes carry a
+  "Shared" badge.
+
+## 1.0.4 (2026-12-11)
+
+- Supported versions are now Moodle 5.0 to 5.3 LTS. Moodle 4.5 is no longer supported.
+- Removed the Bootstrap fallback rules that were only needed on 4.5.
+- JavaScript build files now ship with source maps, in the same layout as `grunt amd`.
+
+## 1.0.3 (2026-12-11)
+
+- Front end uses Bootstrap 5.3 classes only: removed `badge-*`, `custom-select` and `sr-only`,
+  replaced `text-muted` with `text-body-secondary` and badge colours with `text-bg-*`.
+- CSS reads only `--bs-*` custom properties. Scoped fallbacks keep the same look on Moodle 4.5.
+
+## 1.0.2 (2026-12-11)
+
+- Upgrade fix: the default change failed on `blockkey` because Moodle cannot alter a column that
+  belongs to an index. The step now drops the `(contextid, blockkey)` index, changes the defaults of
+  all five fields and recreates the index. It also completes cleanly after the failed 1.0.1 attempt.
+
+## 1.0.1 (2026-12-11)
+
+- Database: removed the empty string default from the NOT NULL fields tag, labels, quoteprefix,
+  quotesuffix and blockkey of local_annotator_items. The upgrade step changes existing installs.
+
+## 1.0.0 (2026-12-11)
+
+First public release.
+
+- Four tier governance: site, course, activity, capabilities. Off by default.
+- Hard exclusion of quizzes, question bank, grading and admin pages.
+- Text anchoring that survives edits, with orphan detection.
+- Margin Studio drawer: private notes, shared brainstorming, staff teaching layer, heatmap.
+- Teacher prompts with Think-Pair-Share (blind first), reactions, featured insights, moderation queue.
+- Guided reading tours across chapters and pages.
+- Cross activity synthesis board with keyboard accessible drag and drop.
+- Study hub with filters and jump back links; Anki CSV, Cornell Markdown and PDF exports.
+- Workshop summary (CSV, JSON) and heatmap (CSV) exports.
+- Privacy API, backup and restore, retention cleanup task, Moodle App study notes tab.

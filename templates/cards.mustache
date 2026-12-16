@@ -1,0 +1,108 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_annotator/cards
+
+    @copyright 2026 Fliega (https://github.com/Fliega)
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    A list of annotation cards for the drawer.
+
+    Context variables required for this template:
+    * cards - prepared annotation cards
+    * empty - message when there are no cards
+
+    Example context (json):
+    {
+        "cards": [{
+            "id": 4, "color": "yellow", "exact": "Working memory can hold only about 4 to 7 items at once.",
+            "authorname": "Elena Rostova", "authorinitials": "ER", "isprompt": false, "isfeatured": true,
+            "ispending": false, "ispersonal": false, "isownshared": false, "isteacher": false, "isshared": true, "orphan": false,
+            "notehtml": "<p>This explains why progressive disclosure helps.</p>", "labels": [{"label": "midterm"}],
+            "taglabel": "Key concept", "hastag": true, "tag": "concept",
+            "reactions": [{"type": "insightful", "label": "Insightful", "count": 5, "mine": true}],
+            "canreact": true, "replycount": 2, "canreply": true, "canedit": false, "candelete": false,
+            "canshare": false, "canmoderate": true, "locked": false, "timeago": "2 hours ago"
+        }],
+        "empty": "Nothing here yet."
+    }
+}}
+{{#cards}}
+<article class="lannot-card lannot-card--{{color}}{{#isprompt}} lannot-card--prompt{{/isprompt}}{{#isfeatured}} lannot-card--featured{{/isfeatured}}{{#ispending}} lannot-card--pending{{/ispending}}"
+    data-id="{{id}}" aria-labelledby="lannot-card-{{id}}-quote">
+    <div class="lannot-card__badges">
+        {{#isprompt}}<span class="lannot-badge lannot-badge--prompt">{{#pix}}t/message, core{{/pix}}{{#str}}teacherprompt, local_annotator{{/str}}</span>{{/isprompt}}
+        {{#isfeatured}}<span class="lannot-badge lannot-badge--featured">{{#pix}}i/star, core{{/pix}}{{#str}}featuredinsight, local_annotator{{/str}}</span>{{/isfeatured}}
+        {{#ispending}}<span class="lannot-badge lannot-badge--pending">{{#str}}pending, local_annotator{{/str}}</span>{{/ispending}}
+        {{#isteacher}}<span class="lannot-badge">{{#pix}}i/hide, core{{/pix}}{{#str}}teachingnote, local_annotator{{/str}}</span>{{/isteacher}}
+        {{#ispersonal}}<span class="lannot-badge lannot-badge--muted">{{#pix}}t/lock, core{{/pix}}{{#str}}private, local_annotator{{/str}}</span>{{/ispersonal}}
+        {{#isownshared}}<span class="lannot-badge">{{#pix}}i/users, core{{/pix}}{{#str}}shared, local_annotator{{/str}}</span>{{/isownshared}}
+        {{#hastag}}<span class="lannot-badge lannot-badge--tag"><span class="lannot-chip__dot lannot-chip__dot--{{tag}}" aria-hidden="true"></span>{{taglabel}}</span>{{/hastag}}
+        {{#locked}}<span class="lannot-badge lannot-badge--muted">{{#pix}}t/locked, core{{/pix}}{{#str}}locked, local_annotator{{/str}}</span>{{/locked}}
+    </div>
+    <button type="button" class="lannot-card__quote" id="lannot-card-{{id}}-quote" data-action="jump"
+        title="{{#str}}jumptocontext, local_annotator{{/str}}">“{{exact}}”</button>
+    {{#orphan}}<p class="lannot-card__orphan small">{{#str}}orphaned, local_annotator{{/str}}</p>{{/orphan}}
+    <div class="lannot-card__author">
+        <span class="lannot-avatar" aria-hidden="true">{{authorinitials}}</span>
+        <span class="lannot-card__name">{{authorname}}</span>
+        <span class="lannot-card__time">{{timeago}}</span>
+    </div>
+    <div class="lannot-card__note" data-region="note">{{{notehtml}}}</div>
+    {{#labels.0}}<div class="lannot-card__labels">{{#labels}}<span class="lannot-label">#{{label}}</span>{{/labels}}</div>{{/labels.0}}
+    <div class="lannot-card__foot">
+        {{#canreact}}
+        {{#reactions}}
+        <button type="button" class="lannot-pill" data-action="react" data-reaction="{{type}}" aria-pressed="{{#mine}}true{{/mine}}{{^mine}}false{{/mine}}">
+            {{label}} <span class="lannot-pill__count">{{count}}</span>
+        </button>
+        {{/reactions}}
+        {{/canreact}}
+        {{#canreply}}
+        <button type="button" class="lannot-pill" data-action="thread" aria-expanded="false" aria-controls="lannot-thread-{{id}}">
+            {{#pix}}t/message, core{{/pix}}{{#str}}repliesn, local_annotator, {{replycount}}{{/str}}
+        </button>
+        {{/canreply}}
+        <span class="lannot-card__tools">
+            {{#canshare}}<button type="button" class="btn btn-link btn-sm p-0" data-action="share">{{#str}}share, local_annotator{{/str}}</button>{{/canshare}}
+            {{#canedit}}<button type="button" class="btn btn-link btn-sm p-0 lannot-iconbtn" data-action="edit" title="{{#str}}edit, core{{/str}}">{{#pix}}i/edit, core, {{#str}}edit, core{{/str}}{{/pix}}</button>{{/canedit}}
+            {{#candelete}}<button type="button" class="btn btn-link btn-sm p-0 lannot-iconbtn text-danger" data-action="delete" title="{{#str}}delete, core{{/str}}">{{#pix}}i/trash, core, {{#str}}delete, core{{/str}}{{/pix}}</button>{{/candelete}}
+            {{#canmoderate}}
+            <button type="button" class="btn btn-link btn-sm p-0 lannot-iconbtn" data-action="modmenu" aria-expanded="false"
+                aria-controls="lannot-mod-{{id}}" title="{{#str}}moderate, local_annotator{{/str}}">{{#pix}}i/moremenu, core, {{#str}}moderate, local_annotator{{/str}}{{/pix}}</button>
+            {{/canmoderate}}
+        </span>
+    </div>
+    {{#canmoderate}}
+    <div class="lannot-modmenu" id="lannot-mod-{{id}}" hidden>
+        {{#ispending}}<button type="button" class="btn btn-sm btn-success" data-action="mod" data-mod="approve">{{#str}}approve, local_annotator{{/str}}</button>{{/ispending}}
+        {{^isfeatured}}<button type="button" class="btn btn-sm btn-outline-secondary" data-action="mod" data-mod="feature">{{#str}}feature, local_annotator{{/str}}</button>{{/isfeatured}}
+        {{#isfeatured}}<button type="button" class="btn btn-sm btn-outline-secondary" data-action="mod" data-mod="unfeature">{{#str}}unfeature, local_annotator{{/str}}</button>{{/isfeatured}}
+        {{^locked}}<button type="button" class="btn btn-sm btn-outline-secondary" data-action="mod" data-mod="lock">{{#str}}lockthread, local_annotator{{/str}}</button>{{/locked}}
+        {{#locked}}<button type="button" class="btn btn-sm btn-outline-secondary" data-action="mod" data-mod="unlock">{{#str}}unlockthread, local_annotator{{/str}}</button>{{/locked}}
+        <button type="button" class="btn btn-sm btn-outline-danger" data-action="mod" data-mod="hide">{{#str}}hide, core{{/str}}</button>
+    </div>
+    {{/canmoderate}}
+    <div class="lannot-thread" id="lannot-thread-{{id}}" data-region="thread" hidden></div>
+</article>
+{{/cards}}
+{{^cards}}
+<div class="lannot-empty">
+    {{#pix}}i/edit, core{{/pix}}
+    <p class="mb-0">{{empty}}</p>
+</div>
+{{/cards}}

@@ -1,0 +1,229 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace local_annotator\local\collaboration;
+
+use context;
+use local_annotator\local\policy\effective_policy;
+use local_annotator\local\safety\content_filter;
+use local_annotator\local\safety\rate_limiter;
+use stdClass;
+
+/**
+ * Replies, reactions and the Think-Pair-Share blind first rule for prompts.
+ *
+ * Blind first on a prompt means: a student sees the prompt, but the replies of others
+ * stay hidden until the student has posted an own reply. That is the "think" step of
+ * Think-Pair-Share enforced on the server, the browser never receives hidden replies.
+ * Staff with local/annotator:moderate always see everything.
+ *
+ * @package    local_annotator
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+final class thread_manager {
+
+    /**
+     * Returns the visible replies of an item.
+     *
+     * @param effective_policy $policy
+     * @param context $context
+     * @param stdClass $item
+     * @param int $userid
+     * @return array{replies: stdClass[], blindlocked: bool, hiddencount: int}
+     */
+    public static function get_thread(effective_policy $policy, context $context, stdClass $item, int $userid): array {
+        global $DB;
+        if (!in_array($item->visibility, [annotation_manager::VIS_SHARED, annotation_manager::VIS_PROMPT], true)) {
+            return ['replies' => [], 'blindlocked' => false, 'hiddencount' => 0];
+        }
+        $moderator = $policy->has('moderate');
+        $params = ['itemid' => $item->id];
+        $statussql = '';
+        if (!$moderator) {
+            // Pending replies are visible to their author only, so nobody wonders where their post went.
+            $statussql = ' AND (r.status = 0 OR r.userid = :me)';
+            $params['me'] = $userid;
+        }
+        $replies = $DB->get_records_sql(
+            "SELECT r.* FROM {local_annotator_replies} r
+              WHERE r.itemid = :itemid $statussql
+           ORDER BY r.timecreated ASC, r.id ASC",
+            $params
+        );
+
+        $blindlocked = false;
+        $hidden = 0;
+        if ($item->blindfirst && !$moderator && (int)$item->userid !== $userid) {
+            $answered = false;
+            foreach ($replies as $reply) {
+                if ((int)$reply->userid === $userid) {
+                    $answered = true;
+                    break;
+                }
+            }
+            if (!$answered) {
+                $blindlocked = true;
+                $hidden = count($replies);
+                $replies = [];
+            }
+        }
+
+        $userids = array_unique(array_map(static fn($r) => (int)$r->userid, $replies));
+        $users = $userids ? $DB->get_records_list('user', 'id', $userids, '',
+            implode(',', \core_user\fields::get_picture_fields())) : [];
+        $showauthors = (bool)get_config('local_annotator', 'showauthors') || $moderator;
+        $viewfullnames = has_capability('moodle/site:viewfullnames', $context, $userid);
+        $staffids = self::staff_ids($context, array_keys($users));
+
+        $out = [];
+        foreach ($replies as $reply) {
+            $isown = (int)$reply->userid === $userid;
+            $user = $users[$reply->userid] ?? null;
+            $named = $isown || $showauthors || in_array((int)$reply->userid, $staffids, true);
+            $reply->isown = $isown;
+            $reply->pending = (int)$reply->status !== 0;
+            $reply->authorname = ($user && $named) ? fullname($user, $viewfullnames)
+                : get_string('anonymousclassmate', 'local_annotator');
+            $reply->bodyhtml = format_text($reply->body, (int)$reply->bodyformat, ['context' => $context]);
+            $reply->candelete = $isown || $moderator;
+            $out[] = $reply;
+        }
+        return ['replies' => $out, 'blindlocked' => $blindlocked, 'hiddencount' => $hidden];
+    }
+
+    /**
+     * Adds a reply.
+     *
+     * @param effective_policy $policy
+     * @param context $context
+     * @param stdClass $item
+     * @param string $body
+     * @return stdClass The stored reply.
+     * @throws \moodle_exception
+     */
+    public static function add_reply(effective_policy $policy, context $context, stdClass $item, string $body): stdClass {
+        global $DB, $USER;
+        if (!$policy->can_reply()) {
+            throw new \moodle_exception($policy->is_collaborative() ? 'errorreadonly' : 'errornopermission', 'local_annotator');
+        }
+        if (!in_array($item->visibility, [annotation_manager::VIS_SHARED, annotation_manager::VIS_PROMPT], true)) {
+            throw new \moodle_exception('errornopermission', 'local_annotator');
+        }
+        if ($item->locked) {
+            throw new \moodle_exception('errorlocked', 'local_annotator');
+        }
+        rate_limiter::hit((int)$USER->id, $context);
+        $body = annotation_manager::clean_note($body);
+        if (trim($body) === '') {
+            throw new \moodle_exception('erroremptyreply', 'local_annotator');
+        }
+        $status = annotation_manager::STATUS_ACTIVE;
+        if (!$policy->has('moderate') && ($policy->premoderation || content_filter::is_flagged($body))) {
+            $status = annotation_manager::STATUS_PENDING;
+        }
+        $now = time();
+        $reply = (object)[
+            'itemid' => $item->id,
+            'parentid' => 0,
+            'userid' => $USER->id,
+            'body' => $body,
+            'bodyformat' => FORMAT_PLAIN,
+            'status' => $status,
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ];
+        $reply->id = $DB->insert_record('local_annotator_replies', $reply);
+
+        \local_annotator\event\reply_created::create([
+            'context' => $context,
+            'objectid' => $reply->id,
+            'relateduserid' => $item->userid,
+            'other' => ['itemid' => (int)$item->id],
+        ])->trigger();
+
+        if ($status === annotation_manager::STATUS_ACTIVE) {
+            notifier::reply_posted($item, $reply, $context);
+        }
+        return $reply;
+    }
+
+    /**
+     * Deletes a reply (author or moderator).
+     *
+     * @param effective_policy $policy
+     * @param stdClass $reply
+     * @throws \moodle_exception
+     */
+    public static function delete_reply(effective_policy $policy, stdClass $reply): void {
+        global $DB, $USER;
+        if ((int)$reply->userid !== (int)$USER->id && !$policy->has('moderate')) {
+            throw new \moodle_exception('errornopermission', 'local_annotator');
+        }
+        $DB->delete_records('local_annotator_replies', ['id' => $reply->id]);
+    }
+
+    /**
+     * Adds or removes one reaction of the acting user.
+     *
+     * @param effective_policy $policy
+     * @param context $context
+     * @param stdClass $item
+     * @param string $type
+     * @return bool True when the reaction is now set.
+     * @throws \moodle_exception
+     */
+    public static function toggle_reaction(effective_policy $policy, context $context, stdClass $item, string $type): bool {
+        global $DB, $USER;
+        if (!$policy->can_reply() || !in_array($type, annotation_manager::enabled_reactions(), true)) {
+            throw new \moodle_exception('errornopermission', 'local_annotator');
+        }
+        if (!in_array($item->visibility, [annotation_manager::VIS_SHARED, annotation_manager::VIS_PROMPT], true)) {
+            throw new \moodle_exception('errornopermission', 'local_annotator');
+        }
+        $params = ['itemid' => $item->id, 'userid' => $USER->id, 'reaction' => $type];
+        $existing = $DB->get_record('local_annotator_reactions', $params, 'id');
+        if ($existing) {
+            $DB->delete_records('local_annotator_reactions', ['id' => $existing->id]);
+            return false;
+        }
+        try {
+            $DB->insert_record('local_annotator_reactions', (object)($params + ['timecreated' => time()]));
+        } catch (\dml_write_exception $e) {
+            // A double click raced us and the unique index kept one row. The result is the same.
+            return true;
+        }
+        return true;
+    }
+
+    /**
+     * Ids among $userids that hold a staff capability in the context (named even in anonymous mode).
+     *
+     * @param context $context
+     * @param int[] $userids
+     * @return int[]
+     */
+    private static function staff_ids(context $context, array $userids): array {
+        $staff = [];
+        foreach ($userids as $id) {
+            if (has_capability('local/annotator:createprompts', $context, $id)) {
+                $staff[] = (int)$id;
+            }
+        }
+        return $staff;
+    }
+}

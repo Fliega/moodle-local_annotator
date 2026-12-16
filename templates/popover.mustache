@@ -1,0 +1,75 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_annotator/popover
+
+    @copyright 2026 Fliega (https://github.com/Fliega)
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Floating toolbar shown next to a text selection.
+
+    Context variables required for this template:
+    * palette - colours with label
+    * tags - semantic tags with label
+    * canhighlight, canshare, canprompt, canteachernotes - permission flags
+
+    Example context (json):
+    {
+        "palette": [{"color": "yellow", "label": "Key concept"}, {"color": "pink", "label": "Question or confused"}],
+        "tags": [{"tag": "question", "label": "Question"}, {"tag": "idea", "label": "Idea"}],
+        "canhighlight": true, "canshare": true, "canprompt": false, "canteachernotes": false
+    }
+}}
+<div class="lannot-ui lannot-pop shadow" role="toolbar" aria-label="{{#str}}toolbar, local_annotator{{/str}}" tabindex="-1">
+    {{#canhighlight}}
+    <div class="lannot-pop__row" role="group" aria-label="{{#str}}quickhighlight, local_annotator{{/str}}">
+        {{#palette}}
+        <button type="button" class="lannot-swatch lannot-swatch--{{color}}" data-action="color" data-color="{{color}}"
+            title="{{label}}" aria-label="{{#str}}highlightas, local_annotator, {{label}}{{/str}}"></button>
+        {{/palette}}
+    </div>
+    <div class="lannot-pop__row lannot-pop__tags" role="group" aria-label="{{#str}}tags, local_annotator{{/str}}">
+        {{#tags}}
+        <button type="button" class="lannot-chip" data-action="tag" data-tag="{{tag}}" aria-pressed="false">
+            <span class="lannot-chip__dot lannot-chip__dot--{{tag}}" aria-hidden="true"></span>{{label}}
+        </button>
+        {{/tags}}
+    </div>
+    {{/canhighlight}}
+    <div class="lannot-pop__row lannot-pop__actions">
+        {{#canhighlight}}
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="compose" data-visibility="personal">
+            {{#pix}}t/lock, core{{/pix}}{{#str}}privatenote, local_annotator{{/str}}
+        </button>
+        {{/canhighlight}}
+        {{#canshare}}
+        <button type="button" class="btn btn-sm btn-outline-primary" data-action="compose" data-visibility="shared">
+            {{#pix}}i/users, core{{/pix}}{{#str}}sharetobrainstorm, local_annotator{{/str}}
+        </button>
+        {{/canshare}}
+        {{#canprompt}}
+        <button type="button" class="btn btn-sm btn-outline-warning lannot-btn-prompt" data-action="compose" data-visibility="prompt">
+            {{#pix}}t/message, core{{/pix}}{{#str}}teacherprompt, local_annotator{{/str}}
+        </button>
+        {{/canprompt}}
+        {{#canteachernotes}}
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-action="compose" data-visibility="teacher">
+            {{#pix}}i/hide, core{{/pix}}{{#str}}teachingnote, local_annotator{{/str}}
+        </button>
+        {{/canteachernotes}}
+    </div>
+</div>

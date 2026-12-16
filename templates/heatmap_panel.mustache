@@ -1,0 +1,74 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_annotator/heatmap_panel
+
+    @copyright 2026 Fliega (https://github.com/Fliega)
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Teacher controls of the heatmap lens.
+
+    Example context (json):
+    {
+        "active": true, "confusion": true, "opacity": 60, "groups": [{"id": 3, "name": "Gruppe A", "selected": true}],
+        "hasgroups": true, "annotators": 24, "confused": 9, "unanswered": 3, "threshold": 3,
+        "hotspots": [{"blockkey": "0.4", "rank": 1, "quote": "Extraneous vs. germane load...", "confused": 6, "users": 8, "unanswered": 1}],
+        "exporturl": "#", "canprompt": true
+    }
+}}
+<div class="lannot-heat-panel">
+    <div class="form-check form-switch mb-2">
+        <input class="form-check-input" type="checkbox" role="switch" id="lannot-heat-on" data-region="heat-on" {{#active}}checked{{/active}}>
+        <label class="form-check-label" for="lannot-heat-on">{{#str}}heatmaplens, local_annotator{{/str}}</label>
+    </div>
+    <div class="lannot-seg mb-2" role="radiogroup" aria-label="{{#str}}heatmapmode, local_annotator{{/str}}">
+        <button type="button" role="radio" class="lannot-seg__opt" data-heatmode="confusion" aria-checked="{{#confusion}}true{{/confusion}}{{^confusion}}false{{/confusion}}">{{#str}}confusionhotspots, local_annotator{{/str}}</button>
+        <button type="button" role="radio" class="lannot-seg__opt" data-heatmode="engagement" aria-checked="{{#confusion}}false{{/confusion}}{{^confusion}}true{{/confusion}}">{{#str}}engagementdensity, local_annotator{{/str}}</button>
+    </div>
+    {{#hasgroups}}
+    <label class="small d-block" for="lannot-heat-group">{{#str}}group, core{{/str}}</label>
+    <select id="lannot-heat-group" class="form-select form-select-sm mb-2" data-region="heat-group">
+        <option value="0">{{#str}}allgroups, core{{/str}}</option>
+        {{#groups}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/groups}}
+    </select>
+    {{/hasgroups}}
+    <label class="small d-block" for="lannot-heat-opacity">{{#str}}heatopacity, local_annotator{{/str}}</label>
+    <input type="range" class="form-range w-100 mb-3" min="20" max="100" step="10" value="{{opacity}}" id="lannot-heat-opacity" data-region="heat-opacity">
+
+    <dl class="lannot-stats">
+        <div><dt>{{#str}}totalannotators, local_annotator{{/str}}</dt><dd>{{annotators}}</dd></div>
+        <div><dt>{{#str}}confusedflags, local_annotator{{/str}}</dt><dd class="text-danger">{{confused}}</dd></div>
+        <div><dt>{{#str}}unanswered, local_annotator{{/str}}</dt><dd>{{unanswered}}</dd></div>
+    </dl>
+    <p class="small text-body-secondary">{{#str}}heatmapanon, local_annotator, {{threshold}}{{/str}}</p>
+
+    <h3 class="h6 mt-3">{{#str}}strugglingpassages, local_annotator{{/str}}</h3>
+    <ol class="lannot-hotspots list-unstyled">
+        {{#hotspots}}
+        <li class="lannot-hotspot" data-blockkey="{{blockkey}}">
+            <span class="lannot-hotspot__rank">{{rank}}</span>
+            <div class="lannot-hotspot__body">
+                <button type="button" class="btn btn-link p-0 text-start" data-action="heat-jump">“{{quote}}”</button>
+                <div class="small text-body-secondary">{{#str}}hotspotstats, local_annotator, { "confused": {{confused}}, "users": {{users}}, "unanswered": {{unanswered}} }{{/str}}</div>
+                {{#canprompt}}<button type="button" class="btn btn-sm btn-outline-warning mt-1" data-action="heat-prompt">{{#str}}postprompt, local_annotator{{/str}}</button>{{/canprompt}}
+            </div>
+        </li>
+        {{/hotspots}}
+        {{^hotspots}}<li class="small text-body-secondary">{{#str}}nohotspots, local_annotator{{/str}}</li>{{/hotspots}}
+    </ol>
+    <a class="btn btn-outline-secondary btn-sm w-100" href="{{exporturl}}">{{#pix}}t/download, core{{/pix}}{{#str}}exportheatmap, local_annotator{{/str}}</a>
+</div>

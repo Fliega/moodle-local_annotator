@@ -1,0 +1,56 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_annotator/board_card
+
+    @copyright 2026 Fliega (https://github.com/Fliega)
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    One card on the synthesis board.
+
+    Example context (json):
+    {
+        "id": 7, "color": "yellow", "exact": "Working memory can hold only about 4 to 7 items at once.",
+        "source": "Book: Cognitive load", "url": "#", "authorname": "Elena Rostova", "authorinitials": "ER",
+        "notehtml": "This explains progressive disclosure.", "isprompt": false, "isfeatured": true, "taglabel": "",
+        "reactions": [{"type": "insightful", "label": "Insightful", "count": 8, "mine": false}], "replycount": 3,
+        "canarrange": true, "canreact": true
+    }
+}}
+<article class="lannot-bcard lannot-card--{{color}}{{#isprompt}} lannot-card--prompt{{/isprompt}}{{#isfeatured}} lannot-card--featured{{/isfeatured}}"
+    data-itemid="{{id}}" {{#canarrange}}draggable="true"{{/canarrange}} aria-labelledby="lannot-bcard-{{id}}">
+    <div class="lannot-bcard__top">
+        {{#isprompt}}<span class="lannot-badge lannot-badge--prompt">{{#str}}teacherprompt, local_annotator{{/str}}</span>{{/isprompt}}
+        {{#isfeatured}}<span class="lannot-badge lannot-badge--featured">{{#pix}}i/star, core{{/pix}}{{#str}}featuredinsight, local_annotator{{/str}}</span>{{/isfeatured}}
+        {{#taglabel}}<span class="lannot-badge lannot-badge--tag">{{taglabel}}</span>{{/taglabel}}
+        {{#canarrange}}
+        <button type="button" class="lannot-bcard__handle ms-auto" data-action="move-card" aria-haspopup="true"
+            title="{{#str}}movecard, local_annotator{{/str}}">{{#pix}}i/dragdrop, core, {{#str}}movecard, local_annotator{{/str}}{{/pix}}</button>
+        {{/canarrange}}
+    </div>
+    <blockquote class="lannot-bcard__quote" id="lannot-bcard-{{id}}">“{{exact}}”</blockquote>
+    <a class="lannot-bcard__source small" href="{{url}}">{{#pix}}i/externallink, core{{/pix}}{{source}}</a>
+    <div class="lannot-bcard__author small"><span class="lannot-avatar lannot-avatar--sm" aria-hidden="true">{{authorinitials}}</span>{{authorname}}</div>
+    {{#notehtml}}<div class="lannot-bcard__note small">{{{notehtml}}}</div>{{/notehtml}}
+    <div class="lannot-bcard__foot">
+        {{#reactions}}
+        <button type="button" class="lannot-pill" data-action="react" data-reaction="{{type}}" aria-pressed="{{#mine}}true{{/mine}}{{^mine}}false{{/mine}}" {{^canreact}}disabled{{/canreact}}>
+            {{label}} <span class="lannot-pill__count">{{count}}</span></button>
+        {{/reactions}}
+        <span class="lannot-pill lannot-pill--static">{{#pix}}t/message, core{{/pix}}{{replycount}}</span>
+    </div>
+</article>

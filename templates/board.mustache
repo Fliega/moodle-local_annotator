@@ -1,0 +1,129 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_annotator/board
+
+    @copyright 2026 Fliega (https://github.com/Fliega)
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Cross activity brainstorming and synthesis board.
+
+    Example context (json):
+    {
+        "courseid": 3, "contextid": 30, "canarrange": true, "canedit": true, "canmoderate": true, "locked": false,
+        "statuslabel": "Collaborative mode active", "blindfirst": true, "timeleft": "1 h 24 min remaining",
+        "total": 42, "filterurl": "#", "activities": [{"id": 12, "name": "Book: Cognitive load", "selected": false}],
+        "exports": [{"label": "Summary (CSV)", "url": "#"}],
+        "inbox": {"count": 1, "cards": []},
+        "columns": [{"id": 1, "name": "Key takeaways", "count": 0, "cards": []}],
+        "pending": [], "pendingcount": 0, "hotspots": [], "hasside": true
+    }
+}}
+<div class="lannot-board-page" data-region="lannot-board" data-courseid="{{courseid}}" data-contextid="{{contextid}}"
+    data-canarrange="{{#canarrange}}1{{/canarrange}}{{^canarrange}}0{{/canarrange}}">
+    <div class="lannot-board__bar card card-body mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="lannot-status{{#locked}} lannot-status--locked{{/locked}}">{{statuslabel}}</span>
+            {{#blindfirst}}<span class="lannot-status lannot-status--info">{{#str}}blindfirston, local_annotator{{/str}}</span>{{/blindfirst}}
+            {{#timeleft}}<span class="small"><strong>{{#str}}sessiontime, local_annotator{{/str}}</strong> {{timeleft}}</span>{{/timeleft}}
+            <form class="d-flex align-items-center gap-1 ms-md-auto" method="get" action="{{filterurl}}">
+                <input type="hidden" name="id" value="{{courseid}}">
+                <label class="visually-hidden" for="lannot-board-cm">{{#str}}activity, core{{/str}}</label>
+                <select class="form-select form-select-sm" id="lannot-board-cm" name="cmid" data-region="board-filter">
+                    <option value="0">{{#str}}allactivities, local_annotator{{/str}}</option>
+                    {{#activities}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/activities}}
+                </select>
+                <noscript><button class="btn btn-sm btn-secondary">{{#str}}filter, core{{/str}}</button></noscript>
+            </form>
+            {{#canedit}}
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-action="add-column">{{#pix}}t/add, core{{/pix}}{{#str}}newcolumn, local_annotator{{/str}}</button>
+            {{/canedit}}
+            {{#canmoderate}}
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-action="lock-session" aria-pressed="{{#locked}}true{{/locked}}{{^locked}}false{{/locked}}">
+                {{#locked}}{{#pix}}t/unlock, core{{/pix}}{{#str}}unlocksession, local_annotator{{/str}}{{/locked}}
+                {{^locked}}{{#pix}}t/lock, core{{/pix}}{{#str}}locksession, local_annotator{{/str}}{{/locked}}
+            </button>
+            {{/canmoderate}}
+            {{#exports}}<a class="btn btn-sm btn-primary" href="{{url}}">{{#pix}}t/download, core{{/pix}}{{label}}</a>{{/exports}}
+        </div>
+    </div>
+    <div class="lannot-board__layout{{#hasside}} lannot-board__layout--side{{/hasside}}">
+        <div class="lannot-board" data-region="columns">
+            <section class="lannot-col lannot-col--inbox" data-columnid="0" aria-labelledby="lannot-col-0">
+                <header class="lannot-col__head"><h3 class="h6 m-0" id="lannot-col-0"><span data-region="colname">{{#str}}inbox, local_annotator{{/str}}</span> <span class="text-body-secondary" data-region="colcount">({{inbox.count}})</span></h3></header>
+                <p class="small text-body-secondary px-2 mb-1">{{#str}}inboxhint, local_annotator{{/str}}</p>
+                <div class="lannot-col__cards" data-region="cards" data-columnid="0">
+                    {{#inbox.cards}}{{> local_annotator/board_card }}{{/inbox.cards}}
+                    <div class="lannot-col__drop small" aria-hidden="true">{{#str}}dropcardhere, local_annotator{{/str}}</div>
+                </div>
+            </section>
+            {{#columns}}
+            <section class="lannot-col" data-columnid="{{id}}" aria-labelledby="lannot-col-{{id}}">
+                <header class="lannot-col__head">
+                    <h3 class="h6 m-0" id="lannot-col-{{id}}"><span data-region="colname">{{name}}</span> <span class="text-body-secondary" data-region="colcount">({{count}})</span></h3>
+                    {{#canedit}}
+                    <span class="ms-auto">
+                        <button type="button" class="btn btn-link btn-sm p-0 lannot-iconbtn" data-action="rename-column" title="{{#str}}rename, local_annotator{{/str}}">{{#pix}}i/edit, core, {{#str}}rename, local_annotator{{/str}}{{/pix}}</button>
+                        <button type="button" class="btn btn-link btn-sm p-0 lannot-iconbtn" data-action="delete-column" title="{{#str}}delete, core{{/str}}">{{#pix}}i/trash, core, {{#str}}delete, core{{/str}}{{/pix}}</button>
+                    </span>
+                    {{/canedit}}
+                </header>
+                <div class="lannot-col__cards" data-region="cards" data-columnid="{{id}}">
+                    {{#cards}}{{> local_annotator/board_card }}{{/cards}}
+                    <div class="lannot-col__drop small" aria-hidden="true">{{#str}}dropcardhere, local_annotator{{/str}}</div>
+                </div>
+            </section>
+            {{/columns}}
+        </div>
+        {{#hasside}}
+        <aside class="lannot-board__side">
+            {{#canmoderate}}
+            <section class="card card-body mb-3">
+                <h3 class="h6">{{#str}}moderationqueue, local_annotator{{/str}} <span class="badge text-bg-warning">{{pendingcount}}</span></h3>
+                <ul class="list-unstyled mb-0 lannot-queue">
+                    {{#pending}}
+                    <li class="lannot-queue__item" data-itemid="{{itemid}}" data-replyid="{{replyid}}">
+                        <div class="small">“{{quote}}”</div>
+                        {{#text}}<div class="small text-body-secondary">{{text}}</div>{{/text}}
+                        <div class="small"><strong>{{author}}</strong> · {{source}}</div>
+                        <div class="mt-1 d-flex gap-1">
+                            <button type="button" class="btn btn-sm btn-success" data-action="queue-approve">{{#str}}approve, local_annotator{{/str}}</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" data-action="queue-hide">{{#str}}hide, core{{/str}}</button>
+                        </div>
+                    </li>
+                    {{/pending}}
+                    {{^pending}}<li class="small text-body-secondary">{{#str}}queueempty, local_annotator{{/str}}</li>{{/pending}}
+                </ul>
+            </section>
+            {{/canmoderate}}
+            <section class="card card-body">
+                <h3 class="h6">{{#str}}strugglingpassages, local_annotator{{/str}}</h3>
+                <ol class="list-unstyled mb-0 lannot-hotspots">
+                    {{#hotspots}}
+                    <li class="lannot-hotspot"><span class="lannot-hotspot__rank">{{rank}}</span>
+                        <div><a href="{{url}}">“{{quote}}”</a>
+                        <div class="small text-body-secondary">{{source}} · {{#str}}hotspotshort, local_annotator, { "confused": {{confused}}, "users": {{users}} }{{/str}}</div></div>
+                    </li>
+                    {{/hotspots}}
+                    {{^hotspots}}<li class="small text-body-secondary">{{#str}}nohotspots, local_annotator{{/str}}</li>{{/hotspots}}
+                </ol>
+            </section>
+        </aside>
+        {{/hasside}}
+    </div>
+    <div class="visually-hidden" aria-live="polite" data-region="board-announce"></div>
+</div>

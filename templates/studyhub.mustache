@@ -1,0 +1,123 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_annotator/studyhub
+
+    @copyright 2026 Fliega (https://github.com/Fliega)
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    Course Study Hub: personal notebook across all activities of a course.
+
+    Example context (json):
+    {
+        "total": 42, "filtered": 2, "actionurl": "#", "courseid": 3,
+        "activities": [{"id": 12, "name": "Book: Cognitive load", "selected": false}],
+        "colors": [{"color": "yellow", "label": "Key concept", "count": 18, "selected": false}],
+        "tags": [{"tag": "question", "label": "Question", "selected": false}],
+        "q": "", "showteaching": false, "teaching": false, "mineurl": "#", "teachingurl": "#",
+        "groups": [{
+            "name": "Book: Cognitive load", "icon": "", "count": 1,
+            "items": [{"id": 1, "color": "yellow", "exact": "Working memory can hold only about 4 to 7 items at once.",
+            "notehtml": "<p>Miller 1956, check against Cowan.</p>", "taglabel": "Key concept", "hastag": true, "tag": "concept",
+            "labels": [{"label": "midterm"}], "url": "#", "date": "11 December 2026", "shared": false, "pending": false}]
+        }],
+        "exports": [{"label": "Anki deck (CSV)", "url": "#"}], "canexport": true, "pagingbar": ""
+    }
+}}
+<div class="lannot-hub">
+    <div class="lannot-hub__intro d-flex flex-wrap align-items-center gap-2 mb-3">
+        <p class="mb-0 text-body-secondary">{{#str}}hubintro, local_annotator, { "total": {{total}} }{{/str}}</p>
+        {{#canexport}}
+        <div class="ms-auto d-flex flex-wrap gap-1" role="group" aria-label="{{#str}}export, local_annotator{{/str}}">
+            {{#exports}}<a class="btn btn-sm btn-outline-secondary" href="{{url}}">{{#pix}}t/download, core{{/pix}}{{label}}</a>{{/exports}}
+        </div>
+        {{/canexport}}
+    </div>
+    {{#showteaching}}
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item"><a class="nav-link{{^teaching}} active{{/teaching}}" {{^teaching}}aria-current="page"{{/teaching}} href="{{mineurl}}">{{#str}}tabmine, local_annotator{{/str}}</a></li>
+        <li class="nav-item"><a class="nav-link{{#teaching}} active{{/teaching}}" {{#teaching}}aria-current="page"{{/teaching}} href="{{teachingurl}}">{{#str}}tabteaching, local_annotator{{/str}}</a></li>
+    </ul>
+    {{/showteaching}}
+    <form class="lannot-hub__filters card card-body mb-3" method="get" action="{{actionurl}}" role="search">
+        <input type="hidden" name="id" value="{{courseid}}">
+        {{#teaching}}<input type="hidden" name="scope" value="teaching">{{/teaching}}
+        <div class="row g-2">
+            <div class="col-md-4">
+                <label class="form-label small" for="lannot-f-q">{{#str}}search, core{{/str}}</label>
+                <input type="search" class="form-control form-control-sm" id="lannot-f-q" name="q" value="{{q}}"
+                    placeholder="{{#str}}searchnotes, local_annotator{{/str}}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small" for="lannot-f-cm">{{#str}}activity, core{{/str}}</label>
+                <select class="form-select form-select-sm" id="lannot-f-cm" name="cmid">
+                    <option value="0">{{#str}}allactivities, local_annotator{{/str}}</option>
+                    {{#activities}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/activities}}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small" for="lannot-f-tag">{{#str}}tag, local_annotator{{/str}}</label>
+                <select class="form-select form-select-sm" id="lannot-f-tag" name="tag">
+                    <option value="">{{#str}}alltags, local_annotator{{/str}}</option>
+                    {{#tags}}<option value="{{tag}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/tags}}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary btn-sm w-100">{{#str}}filter, core{{/str}}</button>
+            </div>
+        </div>
+        <div class="lannot-hub__colors mt-2" role="group" aria-label="{{#str}}colours, local_annotator{{/str}}">
+            {{#colors}}
+            <label class="lannot-colorfilter lannot-colorfilter--{{color}}">
+                <input type="radio" name="color" value="{{color}}" {{#selected}}checked{{/selected}} class="visually-hidden">
+                <span class="lannot-swatch lannot-swatch--{{color}}" aria-hidden="true"></span>{{label}} <span class="text-body-secondary">({{count}})</span>
+            </label>
+            {{/colors}}
+            <label class="lannot-colorfilter"><input type="radio" name="color" value="" class="visually-hidden">{{#str}}allcolours, local_annotator{{/str}}</label>
+        </div>
+    </form>
+
+    {{#groups}}
+    <section class="lannot-hub__group mb-4">
+        <h3 class="h5 d-flex align-items-center gap-2">{{{icon}}}{{name}} <span class="badge text-bg-secondary">{{count}}</span></h3>
+        <div class="lannot-hub__items">
+            {{#items}}
+            <article class="lannot-hubcard lannot-card--{{color}}">
+                <blockquote class="lannot-hubcard__quote mb-1">“{{exact}}”</blockquote>
+                {{#notehtml}}<div class="lannot-hubcard__note">{{{notehtml}}}</div>{{/notehtml}}
+                <div class="lannot-hubcard__meta small text-body-secondary d-flex flex-wrap gap-2 align-items-center">
+                    {{#hastag}}<span class="lannot-badge lannot-badge--tag"><span class="lannot-chip__dot lannot-chip__dot--{{tag}}" aria-hidden="true"></span>{{taglabel}}</span>{{/hastag}}
+                    {{#labels}}<span class="lannot-label">#{{label}}</span>{{/labels}}
+                    {{#shared}}<span class="lannot-badge">{{#str}}shared, local_annotator{{/str}}</span>{{/shared}}
+                    {{#pending}}<span class="lannot-badge lannot-badge--pending">{{#str}}pending, local_annotator{{/str}}</span>{{/pending}}
+                    <span>{{date}}</span>
+                    <a class="ms-auto btn btn-sm btn-outline-primary" href="{{url}}">{{#str}}jumptocontext, local_annotator{{/str}} →</a>
+                </div>
+            </article>
+            {{/items}}
+        </div>
+    </section>
+    {{/groups}}
+    {{^groups}}
+    <div class="lannot-empty lannot-empty--large">
+        {{#pix}}i/edit, core{{/pix}}
+        <p class="mb-1"><strong>{{#str}}hubempty, local_annotator{{/str}}</strong></p>
+        <p class="mb-0 small">{{#str}}hubemptyhint, local_annotator{{/str}}</p>
+    </div>
+    {{/groups}}
+    {{{pagingbar}}}
+</div>

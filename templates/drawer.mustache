@@ -1,0 +1,116 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_annotator/drawer
+
+    @copyright 2026 Fliega (https://github.com/Fliega)
+    @license   https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+
+    The Margin Studio drawer shell. Lists are rendered into the panels by JavaScript.
+
+    Context variables required for this template:
+    * side - left or right
+    * collaborative, canteachernotes, canheatmap, hastours - which tabs to show
+    * readonly, locked, expired, notstarted, blindlocked, premoderation - banners
+    * studyhuburl, workshopurl - links
+
+    Example context (json):
+    {
+        "side": "right", "collaborative": true, "canteachernotes": true, "canheatmap": true, "hastours": false,
+        "readonly": false, "locked": false, "expired": false, "notstarted": false, "blindlocked": false,
+        "premoderation": false, "timestartformatted": "", "studyhuburl": "#", "workshopurl": "#"
+    }
+}}
+<button type="button" class="lannot-ui lannot-launcher lannot-launcher--{{side}} btn btn-primary shadow"
+    aria-controls="lannot-drawer" aria-expanded="false" data-action="toggle-drawer"
+    title="{{#str}}openstudio, local_annotator{{/str}} (Alt+Shift+M)">
+    {{#pix}}i/edit, core{{/pix}}<span class="lannot-launcher__label">{{#str}}marginstudio, local_annotator{{/str}}</span>
+    <span class="badge text-bg-light lannot-launcher__count" data-region="launcher-count">0</span>
+</button>
+<aside id="lannot-drawer" class="lannot-ui lannot-drawer lannot-drawer--{{side}}" aria-labelledby="lannot-drawer-title"
+    hidden tabindex="-1">
+    <header class="lannot-drawer__head">
+        <h2 id="lannot-drawer-title" class="h5 m-0">{{#str}}marginstudio, local_annotator{{/str}}</h2>
+        <button type="button" class="btn btn-link btn-sm p-1 lannot-iconbtn" data-action="toggle-help"
+            aria-expanded="false" aria-controls="lannot-help" title="{{#str}}howitworks, local_annotator{{/str}}">
+            {{#pix}}i/info, core, {{#str}}howitworks, local_annotator{{/str}}{{/pix}}
+        </button>
+        <button type="button" class="btn-close ms-auto" data-action="close-drawer" aria-label="{{#str}}closebuttontitle, core{{/str}}"></button>
+    </header>
+    <div id="lannot-help" class="lannot-help small" hidden>
+        <p class="mb-1">{{#str}}help_select, local_annotator{{/str}}</p>
+        <p class="mb-1">{{#str}}help_keyboard, local_annotator{{/str}}</p>
+        {{#collaborative}}<p class="mb-1">{{#str}}help_share, local_annotator{{/str}}</p>{{/collaborative}}
+        <p class="mb-0"><a href="{{studyhuburl}}">{{#str}}openstudyhub, local_annotator{{/str}}</a>{{#workshopurl}} ·
+            <a href="{{workshopurl}}">{{#str}}openworkshop, local_annotator{{/str}}</a>{{/workshopurl}}</p>
+    </div>
+    <div class="lannot-tabs" role="tablist" aria-label="{{#str}}marginstudio, local_annotator{{/str}}">
+        <button type="button" role="tab" class="lannot-tab" id="lannot-tab-mine" aria-controls="lannot-panel-mine"
+            aria-selected="true" data-tab="mine">{{#pix}}i/edit, core{{/pix}}{{#str}}tabmine, local_annotator{{/str}}
+            <span class="lannot-tab__count" data-region="count-mine">0</span></button>
+        {{#collaborative}}
+        <button type="button" role="tab" class="lannot-tab" id="lannot-tab-class" aria-controls="lannot-panel-class"
+            aria-selected="false" tabindex="-1" data-tab="class">{{#pix}}i/users, core{{/pix}}{{#str}}tabclass, local_annotator{{/str}}
+            <span class="lannot-tab__count" data-region="count-class">0</span></button>
+        {{/collaborative}}
+        {{#canteachernotes}}
+        <button type="button" role="tab" class="lannot-tab" id="lannot-tab-teaching" aria-controls="lannot-panel-teaching"
+            aria-selected="false" tabindex="-1" data-tab="teaching">{{#pix}}i/hide, core{{/pix}}{{#str}}tabteaching, local_annotator{{/str}}
+            <span class="lannot-tab__count" data-region="count-teaching">0</span></button>
+        {{/canteachernotes}}
+        {{#canheatmap}}
+        <button type="button" role="tab" class="lannot-tab" id="lannot-tab-heatmap" aria-controls="lannot-panel-heatmap"
+            aria-selected="false" tabindex="-1" data-tab="heatmap">{{#pix}}i/report, core{{/pix}}{{#str}}tabheatmap, local_annotator{{/str}}</button>
+        {{/canheatmap}}
+    </div>
+    <div class="lannot-banners" data-region="banners">
+        {{#notstarted}}<div class="alert alert-info py-2 px-3 small mb-2">{{#str}}bannernotstarted, local_annotator, {{timestartformatted}}{{/str}}</div>{{/notstarted}}
+        {{#locked}}<div class="alert alert-secondary py-2 px-3 small mb-2">{{#pix}}t/locked, core{{/pix}}{{#str}}bannerlocked, local_annotator{{/str}}</div>{{/locked}}
+        {{^locked}}{{#expired}}<div class="alert alert-secondary py-2 px-3 small mb-2">{{#str}}bannerexpired, local_annotator{{/str}}</div>{{/expired}}{{/locked}}
+        {{#premoderation}}<div class="alert alert-light border py-2 px-3 small mb-2">{{#str}}bannerpremoderation, local_annotator{{/str}}</div>{{/premoderation}}
+    </div>
+    <div class="lannot-drawer__body">
+        <section role="tabpanel" id="lannot-panel-mine" aria-labelledby="lannot-tab-mine" data-panel="mine">
+            <div class="lannot-filter">
+                <label class="visually-hidden" for="lannot-search">{{#str}}searchnotes, local_annotator{{/str}}</label>
+                <input type="search" id="lannot-search" class="form-control form-control-sm" data-region="search"
+                    placeholder="{{#str}}searchnotes, local_annotator{{/str}}">
+            </div>
+            <div data-region="list-mine" aria-live="polite"></div>
+        </section>
+        {{#collaborative}}
+        <section role="tabpanel" id="lannot-panel-class" aria-labelledby="lannot-tab-class" data-panel="class" hidden>
+            {{#blindlocked}}<div class="lannot-blind alert alert-warning small">{{#pix}}i/hide, core{{/pix}}{{#str}}blindlocked, local_annotator{{/str}}</div>{{/blindlocked}}
+            <div data-region="tours"></div>
+            <div data-region="list-class" aria-live="polite"></div>
+        </section>
+        {{/collaborative}}
+        {{#canteachernotes}}
+        <section role="tabpanel" id="lannot-panel-teaching" aria-labelledby="lannot-tab-teaching" data-panel="teaching" hidden>
+            <p class="small text-body-secondary">{{#str}}teachinglayerinfo, local_annotator{{/str}}</p>
+            <div data-region="list-teaching" aria-live="polite"></div>
+        </section>
+        {{/canteachernotes}}
+        {{#canheatmap}}
+        <section role="tabpanel" id="lannot-panel-heatmap" aria-labelledby="lannot-tab-heatmap" data-panel="heatmap" hidden>
+            <div data-region="heatmap"></div>
+        </section>
+        {{/canheatmap}}
+    </div>
+    <div class="lannot-drawer__composer" data-region="composer"></div>
+    <div class="visually-hidden" aria-live="assertive" data-region="announce"></div>
+</aside>
