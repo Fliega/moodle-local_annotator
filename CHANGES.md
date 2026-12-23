@@ -6,6 +6,8 @@ Maintained by [Fliega](https://github.com/Fliega).
 
 Security and privacy fixes. Updating is recommended for every site that uses the collaborative mode.
 
+- Fixed: the reading layer never appeared on activity pages such as pages, books and forums, only on the
+  course page.
 - Separate groups now also apply to activities without a group mode of their own, such as pages and
   books: they follow the group mode of the course. Notes in these activities used to be visible to
   all groups.
