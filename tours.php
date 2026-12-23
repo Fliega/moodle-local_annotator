@@ -55,9 +55,11 @@ if ($action === 'delete' && $tourid && confirm_sesskey()) {
 }
 
 if ($action === 'edit') {
-    $candidates = tour_manager::candidates($cmid);
-    $form = new \local_annotator\form\tour(new moodle_url($url, ['action' => 'edit', 'tourid' => $tourid]),
-        ['candidates' => $candidates]);
+    $candidates = tour_manager::candidates($context);
+    $form = new \local_annotator\form\tour(
+        new moodle_url($url, ['action' => 'edit', 'tourid' => $tourid]),
+        ['candidates' => $candidates]
+    );
     $defaults = ['cmid' => $cmid, 'tourid' => $tourid, 'active' => 1];
     if ($tourid) {
         $tour = $DB->get_record('local_annotator_tours', ['id' => $tourid, 'cmid' => $cmid], '*', MUST_EXIST);
@@ -111,17 +113,26 @@ if ($tours) {
             format_string($tour->name),
             $count,
             $tour->active ? get_string('active', 'local_annotator') : get_string('inactive', 'local_annotator'),
-            html_writer::link(new moodle_url($url, ['action' => 'edit', 'tourid' => $tour->id]), get_string('edit'),
-                ['class' => 'btn btn-sm btn-outline-secondary me-1']) .
-            html_writer::link(new moodle_url($url, ['action' => 'delete', 'tourid' => $tour->id, 'sesskey' => sesskey()]),
-                get_string('delete'), ['class' => 'btn btn-sm btn-outline-danger']),
+            html_writer::link(
+                new moodle_url($url, ['action' => 'edit', 'tourid' => $tour->id]),
+                get_string('edit'),
+                ['class' => 'btn btn-sm btn-outline-secondary me-1']
+            ) .
+            html_writer::link(
+                new moodle_url($url, ['action' => 'delete', 'tourid' => $tour->id, 'sesskey' => sesskey()]),
+                get_string('delete'),
+                ['class' => 'btn btn-sm btn-outline-danger']
+            ),
         ];
     }
     echo html_writer::table($table);
 } else {
     echo $OUTPUT->notification(get_string('notours', 'local_annotator'), 'info');
 }
-echo html_writer::link(new moodle_url($url, ['action' => 'edit']), get_string('newtour', 'local_annotator'),
-    ['class' => 'btn btn-primary']);
+echo html_writer::link(
+    new moodle_url($url, ['action' => 'edit']),
+    get_string('newtour', 'local_annotator'),
+    ['class' => 'btn btn-primary']
+);
 echo ' ' . html_writer::link($cm->url, get_string('backtoactivity', 'local_annotator'), ['class' => 'btn btn-link']);
 echo $OUTPUT->footer();

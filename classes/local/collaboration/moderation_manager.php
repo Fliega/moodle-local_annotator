@@ -18,6 +18,8 @@ namespace local_annotator\local\collaboration;
 
 use context;
 use local_annotator\local\policy\effective_policy;
+use local_annotator\local\policy\group_scope;
+use local_annotator\local\policy\policy_resolver;
 use stdClass;
 
 /**
@@ -29,7 +31,6 @@ use stdClass;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class moderation_manager {
-
     /** @var string[] Supported actions. */
     public const ACTIONS = ['approve', 'hide', 'unhide', 'feature', 'unfeature', 'lock', 'unlock'];
 
@@ -84,13 +85,17 @@ final class moderation_manager {
      * Applies an action to a pending reply.
      *
      * @param effective_policy $policy
+     * @param context $context
      * @param stdClass $reply
      * @param string $action approve or hide.
      * @throws \moodle_exception
      */
-    public static function apply_reply(effective_policy $policy, stdClass $reply, string $action): void {
-        global $DB;
-        if (!$policy->can_moderate() || !in_array($action, ['approve', 'hide'], true)) {
+    public static function apply_reply(effective_policy $policy, context $context, stdClass $reply, string $action): void {
+        global $DB, $USER;
+        if (
+            !$policy->can_moderate() || !in_array($action, ['approve', 'hide'], true)
+                || !group_scope::can_read_author($policy, $context, (int)$reply->userid, (int)$USER->id)
+        ) {
             throw new \moodle_exception('errornopermission', 'local_annotator');
         }
         $reply->status = $action === 'approve' ? annotation_manager::STATUS_ACTIVE : annotation_manager::STATUS_HIDDEN;
@@ -99,24 +104,107 @@ final class moderation_manager {
     }
 
     /**
-     * Pending notes and replies of a course for the moderation queue.
+     * Pending notes and replies of a course for the moderation queue of one moderator.
+     *
+     * Only what the moderator may see and approve is listed: activities that are visible to
+     * them, where they hold the capability, and with separate groups only their own groups.
      *
      * @param int $courseid
-     * @param int $limit
+     * @param int $userid The moderator.
+     * @param int $limit Maximum number of notes and of replies, 0 for all.
      * @return array{items: stdClass[], replies: stdClass[]}
      */
-    public static function queue(int $courseid, int $limit = 50): array {
+    public static function queue(int $courseid, int $userid, int $limit = 50): array {
         global $DB;
-        $items = $DB->get_records_select('local_annotator_items',
+        $params = ['courseid' => $courseid, 'status' => annotation_manager::STATUS_PENDING];
+        $items = [];
+        $records = $DB->get_recordset_select(
+            'local_annotator_items',
             "courseid = :courseid AND status = :status AND visibility = 'shared'",
-            ['courseid' => $courseid, 'status' => annotation_manager::STATUS_PENDING], 'timecreated ASC', '*', 0, $limit);
-        $replies = $DB->get_records_sql(
-            "SELECT r.*, i.contextid, i.quoteexact
+            $params,
+            'timecreated ASC, id ASC'
+        );
+        foreach ($records as $item) {
+            if ($limit && count($items) >= $limit) {
+                break;
+            }
+            if (self::moderated_scope($item, $userid)) {
+                $items[$item->id] = $item;
+            }
+        }
+        $records->close();
+
+        $replies = [];
+        $parents = [];
+        $records = $DB->get_recordset_sql(
+            "SELECT r.*
                FROM {local_annotator_replies} r
                JOIN {local_annotator_items} i ON i.id = r.itemid
               WHERE i.courseid = :courseid AND r.status = :status
-           ORDER BY r.timecreated ASC",
-            ['courseid' => $courseid, 'status' => annotation_manager::STATUS_PENDING], 0, $limit);
+           ORDER BY r.timecreated ASC, r.id ASC",
+            $params
+        );
+        foreach ($records as $reply) {
+            if ($limit && count($replies) >= $limit) {
+                break;
+            }
+            $parents[$reply->itemid] ??= $DB->get_record('local_annotator_items', ['id' => $reply->itemid]);
+            $parent = $parents[$reply->itemid];
+            $scope = $parent ? self::moderated_scope($parent, $userid) : null;
+            if ($scope && group_scope::can_read_author($scope[0], $scope[1], (int)$reply->userid, $userid)) {
+                $reply->contextid = $parent->contextid;
+                $reply->quoteexact = $parent->quoteexact;
+                $replies[$reply->id] = $reply;
+            }
+        }
+        $records->close();
         return ['items' => $items, 'replies' => $replies];
+    }
+
+    /**
+     * Number of pending notes in the queue of one moderator.
+     *
+     * @param int $courseid
+     * @param int $userid The moderator.
+     * @return int
+     */
+    public static function pending_count(int $courseid, int $userid): int {
+        global $DB;
+        $count = 0;
+        $records = $DB->get_recordset_select(
+            'local_annotator_items',
+            "courseid = :courseid AND status = :status AND visibility = 'shared'",
+            ['courseid' => $courseid, 'status' => annotation_manager::STATUS_PENDING]
+        );
+        foreach ($records as $item) {
+            $count += self::moderated_scope($item, $userid) ? 1 : 0;
+        }
+        $records->close();
+        return $count;
+    }
+
+    /**
+     * Policy and context of an item when the user may see and moderate it, else null.
+     *
+     * @param stdClass $item
+     * @param int $userid
+     * @return array{0: effective_policy, 1: context}|null
+     */
+    private static function moderated_scope(stdClass $item, int $userid): ?array {
+        $context = context::instance_by_id($item->contextid, IGNORE_MISSING);
+        if (!$context) {
+            return null;
+        }
+        if ($item->cmid) {
+            $cms = get_fast_modinfo($item->courseid, $userid)->get_cms();
+            if (!isset($cms[$item->cmid]) || !$cms[$item->cmid]->uservisible) {
+                return null;
+            }
+        }
+        $policy = policy_resolver::resolve($context, $userid);
+        if (!$policy->can_moderate() || !annotation_manager::can_view($policy, $context, $item, $userid)) {
+            return null;
+        }
+        return [$policy, $context];
     }
 }

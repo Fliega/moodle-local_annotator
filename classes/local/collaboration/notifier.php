@@ -18,6 +18,9 @@ namespace local_annotator\local\collaboration;
 
 use context;
 use core\message\message;
+use local_annotator\local\policy\group_scope;
+use local_annotator\local\policy\page_access;
+use local_annotator\local\policy\policy_resolver;
 use stdClass;
 
 /**
@@ -33,7 +36,6 @@ use stdClass;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class notifier {
-
     /**
      * Notifies the author of an item about a new reply.
      *
@@ -48,6 +50,10 @@ final class notifier {
         $author = \core_user::get_user($item->userid);
         $sender = \core_user::get_user($reply->userid);
         if (!$author || $author->deleted || $author->suspended || !$sender) {
+            return;
+        }
+        $policy = policy_resolver::resolve($context, (int)$author->id);
+        if (!group_scope::can_read_author($policy, $context, (int)$sender->id, (int)$author->id)) {
             return;
         }
         $url = self::item_url($item);
@@ -109,6 +115,9 @@ final class notifier {
                 if (!$cm->uservisible) {
                     continue;
                 }
+            }
+            if (!page_access::can_read($context, (string)$item->pagekey, (int)$user->id)) {
+                continue;
             }
             $message = new message();
             $message->component = 'local_annotator';

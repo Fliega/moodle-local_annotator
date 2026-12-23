@@ -29,13 +29,13 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
+use local_annotator\local\collaboration\annotation_manager;
+use local_annotator\local\policy\context_guard;
 
 /**
  * Restores local_annotator data.
  */
 class restore_local_annotator_plugin extends restore_local_plugin {
-
     /** @var array<string, string> Page key prefix per module to backup mapping name. */
     private const PAGEKEY_MAPPINGS = [
         'book:chapter' => 'book_chapter',
@@ -140,6 +140,7 @@ class restore_local_annotator_plugin extends restore_local_plugin {
         $data->contextid = $this->task->get_contextid();
         $data->cmid = $this->task->get_moduleid();
         $data->groupid = $data->groupid ? (int)$this->get_mappingid('group', $data->groupid, 0) : 0;
+        $this->clean_item($data);
         $newid = $DB->insert_record('local_annotator_items', $data);
         $this->set_mapping('local_annotator_item', $oldid, $newid);
     }
@@ -156,6 +157,8 @@ class restore_local_annotator_plugin extends restore_local_plugin {
         $data->userid = $this->get_mappingid('user', $data->userid);
         if ($data->itemid && $data->userid) {
             $data->parentid = 0;
+            $data->bodyformat = FORMAT_PLAIN;
+            $data->status = $this->clean_status($data->status);
             $DB->insert_record('local_annotator_replies', $data);
         }
     }
@@ -170,7 +173,7 @@ class restore_local_annotator_plugin extends restore_local_plugin {
         $data = (object)$data;
         $data->itemid = $this->get_new_parentid('local_annotator_item');
         $data->userid = $this->get_mappingid('user', $data->userid);
-        if ($data->itemid && $data->userid) {
+        if ($data->itemid && $data->userid && in_array($data->reaction, annotation_manager::REACTIONS, true)) {
             $DB->insert_record('local_annotator_reactions', $data);
         }
     }
@@ -226,8 +229,12 @@ class restore_local_annotator_plugin extends restore_local_plugin {
             }
         }
 
-        $mapped = $DB->get_records('backup_ids_temp',
-            ['backupid' => $this->get_restoreid(), 'itemname' => 'local_annotator_item'], '', 'id, newitemid');
+        $mapped = $DB->get_records(
+            'backup_ids_temp',
+            ['backupid' => $this->get_restoreid(), 'itemname' => 'local_annotator_item'],
+            '',
+            'id, newitemid'
+        );
         $modinfo = get_fast_modinfo($courseid);
         foreach ($mapped as $map) {
             $item = $DB->get_record('local_annotator_items', ['id' => $map->newitemid], 'id, cmid, pagekey, pageurl');
@@ -236,6 +243,44 @@ class restore_local_annotator_plugin extends restore_local_plugin {
             }
             $this->remap_page($item, $modinfo->cms[$item->cmid]->modname);
         }
+    }
+
+    /**
+     * Reduces the values of a restored annotation to what the plugin itself would store.
+     *
+     * A backup file can be edited by hand, so links and choices are checked like user input.
+     * Unknown visibilities become private.
+     *
+     * @param stdClass $data
+     */
+    private function clean_item(stdClass $data): void {
+        $visibilities = [annotation_manager::VIS_SHARED, annotation_manager::VIS_PROMPT, annotation_manager::VIS_TEACHER];
+        if (!in_array($data->visibility, $visibilities, true)) {
+            $data->visibility = annotation_manager::VIS_PERSONAL;
+        }
+        if (!in_array($data->color, annotation_manager::COLORS, true)) {
+            $data->color = annotation_manager::COLORS[0];
+        }
+        if (!in_array($data->tag, annotation_manager::TAGS, true)) {
+            $data->tag = '';
+        }
+        if (!context_guard::is_valid_page_url((string)$data->pageurl)) {
+            $data->pageurl = '';
+        }
+        $data->labels = annotation_manager::clean_labels((string)$data->labels);
+        $data->noteformat = FORMAT_PLAIN;
+        $data->status = $this->clean_status($data->status);
+    }
+
+    /**
+     * Status of a restored note or reply. Unknown values wait for approval.
+     *
+     * @param mixed $status
+     * @return int
+     */
+    private function clean_status($status): int {
+        $known = [annotation_manager::STATUS_ACTIVE, annotation_manager::STATUS_PENDING, annotation_manager::STATUS_HIDDEN];
+        return in_array((int)$status, $known, true) ? (int)$status : annotation_manager::STATUS_PENDING;
     }
 
     /**
@@ -265,7 +310,9 @@ class restore_local_annotator_plugin extends restore_local_plugin {
             }
             $update->pageurl = $url->out_as_local_url(false);
         }
-        $DB->update_record('local_annotator_items', $update);
+        if (isset($update->pagekey) || isset($update->pageurl)) {
+            $DB->update_record('local_annotator_items', $update);
+        }
     }
 
     /**

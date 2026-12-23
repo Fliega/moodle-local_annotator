@@ -37,7 +37,6 @@ use stdClass;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class board_manager {
-
     /** @var int Upper bound of cards loaded on the board. */
     public const CARD_LIMIT = 1500;
 
@@ -105,7 +104,9 @@ final class board_manager {
               WHERE i.courseid = :courseid AND i.status = 0
                 AND i.visibility IN ('shared', 'prompt') $cmsql
            ORDER BY c.sortorder ASC, i.timecreated DESC",
-            $params, 0, self::CARD_LIMIT
+            $params,
+            0,
+            self::CARD_LIMIT
         );
 
         // Visibility is checked per item context, which also applies group isolation.
@@ -167,8 +168,12 @@ final class board_manager {
         $DB->delete_records('local_annotator_boardcards', ['itemid' => $itemid]);
         if ($columnid) {
             $DB->get_record('local_annotator_boardcols', ['id' => $columnid, 'courseid' => $courseid], 'id', MUST_EXIST);
-            $ids = array_values($DB->get_fieldset_select('local_annotator_boardcards', 'itemid',
-                'columnid = ? ORDER BY sortorder ASC, id ASC', [$columnid]));
+            $ids = array_values($DB->get_fieldset_select(
+                'local_annotator_boardcards',
+                'itemid',
+                'columnid = ? ORDER BY sortorder ASC, id ASC',
+                [$columnid]
+            ));
             $position = max(0, min($position, count($ids)));
             array_splice($ids, $position, 0, [$itemid]);
             $DB->delete_records('local_annotator_boardcards', ['columnid' => $columnid]);
@@ -206,8 +211,10 @@ final class board_manager {
                 if ($name === '') {
                     throw new \moodle_exception('errorcolumnname', 'local_annotator');
                 }
-                $max = (int)$DB->get_field_sql('SELECT MAX(sortorder) FROM {local_annotator_boardcols} WHERE courseid = ?',
-                    [$courseid]);
+                $max = (int)$DB->get_field_sql(
+                    'SELECT MAX(sortorder) FROM {local_annotator_boardcols} WHERE courseid = ?',
+                    [$courseid]
+                );
                 return (int)$DB->insert_record('local_annotator_boardcols', (object)[
                     'courseid' => $courseid, 'name' => $name, 'sortorder' => $max + 1,
                     'usermodified' => $USER->id, 'timecreated' => $now, 'timemodified' => $now,
@@ -223,8 +230,12 @@ final class board_manager {
                 $DB->update_record('local_annotator_boardcols', $col);
                 return (int)$col->id;
             case 'move':
-                $cols = array_values($DB->get_fieldset_select('local_annotator_boardcols', 'id',
-                    'courseid = ? ORDER BY sortorder ASC, id ASC', [$courseid]));
+                $cols = array_values($DB->get_fieldset_select(
+                    'local_annotator_boardcols',
+                    'id',
+                    'courseid = ? ORDER BY sortorder ASC, id ASC',
+                    [$courseid]
+                ));
                 if (!in_array($columnid, array_map('intval', $cols), true)) {
                     throw new \moodle_exception('errornopermission', 'local_annotator');
                 }

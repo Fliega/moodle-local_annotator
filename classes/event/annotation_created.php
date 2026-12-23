@@ -25,7 +25,6 @@ namespace local_annotator\event;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class annotation_created extends \core\event\base {
-
     /**
      * Init method.
      */
@@ -42,7 +41,8 @@ class annotation_created extends \core\event\base {
      * @param \context $context
      * @return self
      */
-    public static function create_from_item(\stdClass $item, \context $context): self {{
+    public static function create_from_item(\stdClass $item, \context $context): self {
+        {
         $event = self::create([
             'context' => $context,
             'objectid' => $item->id,
@@ -50,17 +50,22 @@ class annotation_created extends \core\event\base {
         ]);
         $event->add_record_snapshot('local_annotator_items', $item);
         return $event;
-    }}
+        }
+    }
 
     /**
      * Validates the event data.
      */
-    protected function validate_data() {{
+    protected function validate_data() {
+        {
         parent::validate_data();
-        if (!isset($this->other['visibility'])) {{
+        if (!isset($this->other['visibility'])) {
+            {
             throw new \coding_exception('The \'visibility\' value must be set in other.');
-        }}
-    }}
+            }
+        }
+        }
+    }
 
     /**
      * Returns the localised event name.

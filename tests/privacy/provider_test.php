@@ -33,7 +33,6 @@ use core_privacy\tests\provider_testcase;
  * @covers     \local_annotator\privacy\provider
  */
 final class provider_test extends provider_testcase {
-
     /**
      * Export and delete for one user, leaving the other untouched.
      */
@@ -73,5 +72,35 @@ final class provider_test extends provider_testcase {
 
         provider::delete_data_for_users(new approved_userlist($context, 'local_annotator', [$u2->id]));
         $this->assertFalse($DB->record_exists('local_annotator_items', ['id' => $i2->id]));
+    }
+
+    /**
+     * People who only arranged cards on the board are found, and the reference can be removed.
+     */
+    public function test_board_cards(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        /** @var \local_annotator_generator $plugingen */
+        $plugingen = $gen->get_plugin_generator('local_annotator');
+        $course = $gen->create_course();
+        $page = $gen->create_module('page', ['course' => $course->id]);
+        $author = $gen->create_and_enrol($course, 'student');
+        $arranger = $gen->create_and_enrol($course, 'student');
+        $item = $plugingen->create_item(['contextid' => \context_module::instance($page->cmid)->id,
+            'userid' => $author->id, 'visibility' => 'shared']);
+        $columnid = $DB->insert_record('local_annotator_boardcols', (object)['courseid' => $course->id, 'name' => 'Ideas',
+            'sortorder' => 0, 'usermodified' => 0, 'timecreated' => time(), 'timemodified' => time()]);
+        $DB->insert_record('local_annotator_boardcards', (object)['columnid' => $columnid, 'itemid' => $item->id,
+            'sortorder' => 0, 'usermodified' => $arranger->id, 'timemodified' => time()]);
+
+        $context = \context_course::instance($course->id);
+        $this->assertEquals([$context->id], provider::get_contexts_for_userid($arranger->id)->get_contextids());
+        $userlist = new userlist($context, 'local_annotator');
+        provider::get_users_in_context($userlist);
+        $this->assertEquals([$arranger->id], $userlist->get_userids());
+        provider::delete_data_for_all_users_in_context($context);
+        $this->assertFalse($DB->record_exists('local_annotator_boardcards', ['usermodified' => $arranger->id]));
+        $this->assertTrue($DB->record_exists('local_annotator_boardcards', ['itemid' => $item->id]));
     }
 }

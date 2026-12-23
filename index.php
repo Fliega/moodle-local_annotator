@@ -128,16 +128,20 @@ foreach (annotation_manager::COLORS as $color) {
         'selected' => $filters['color'] === $color,
     ];
 }
-$tags = array_map(static fn($t) => ['tag' => $t, 'label' => $taglabels[$t], 'selected' => $filters['tag'] === $t],
-    annotation_manager::TAGS);
+$tags = array_map(
+    static fn($t) => ['tag' => $t, 'label' => $taglabels[$t], 'selected' => $filters['tag'] === $t],
+    annotation_manager::TAGS
+);
 
 $exports = [];
 if ($policy->can_export()) {
     foreach (['anki' => 'exportanki', 'markdown' => 'exportmarkdown', 'pdf' => 'exportpdf'] as $format => $string) {
         $exports[] = [
             'label' => get_string($string, 'local_annotator'),
-            'url' => (new moodle_url('/local/annotator/export.php',
-                array_filter(['id' => $courseid, 'format' => $format, 'scope' => $scope, 'sesskey' => sesskey()] + $filters)))
+            'url' => (new moodle_url(
+                '/local/annotator/export.php',
+                array_filter(['id' => $courseid, 'format' => $format, 'scope' => $scope, 'sesskey' => sesskey()] + $filters)
+            ))
                 ->out(false),
         ];
     }

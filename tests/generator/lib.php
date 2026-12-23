@@ -23,7 +23,6 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class local_annotator_generator extends component_generator_base {
-
     /** @var int Counter for unique quotes. */
     protected int $count = 0;
 

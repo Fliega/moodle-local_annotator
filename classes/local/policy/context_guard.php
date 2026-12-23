@@ -37,7 +37,6 @@ use moodle_page;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class context_guard {
-
     /** @var string[] Modules that are rejected unconditionally. */
     public const HARD_BLOCKED_MODULES = ['quiz', 'qbank', 'adaptivequiz', 'offlinequiz', 'studentquiz'];
 

@@ -33,7 +33,6 @@ use local_annotator\local\study_query;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class mobile {
-
     /**
      * Course tab view.
      *

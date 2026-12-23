@@ -29,7 +29,6 @@ namespace local_annotator\local\safety;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class content_filter {
-
     /**
      * Checks a text against the admin word list.
      *

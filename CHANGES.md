@@ -2,6 +2,37 @@
 
 Maintained by [Fliega](https://github.com/Fliega).
 
+## 1.0.7 (2026-12-23)
+
+Security and privacy fixes. Updating is recommended for every site that uses the collaborative mode.
+
+- Separate groups now also apply to activities without a group mode of their own, such as pages and
+  books: they follow the group mode of the course. Notes in these activities used to be visible to
+  all groups.
+- Replies to a prompt follow the group rules too: with separate groups and without cross group
+  sharing, users read their own replies and those of staff and of their groups. Counts, the approval
+  queue, moderation and notifications use the same rule.
+- Notes that lost their group, or whose author has none, are no longer shown to all groups.
+- A note hidden by a moderator stays hidden when its author takes it back and shares it again.
+  Approval, word list and rate limit also apply when a private note is shared or a shared text is
+  changed.
+- Think first is enforced on the board and for single threads, not only on the page.
+- The approval queue lists only notes and replies the moderator may see.
+- Heatmap figures, hotspots and the heatmap export are limited to the teacher's own groups where
+  group access is limited. Page totals follow the anonymity threshold.
+- Locking a course that uses the site defaults keeps approval and think first switched on. An activity
+  that follows the course can be locked on its own.
+- Guided tours leave out stops the reader may not see.
+- Notes and prompts on hidden book chapters, in Q&A discussions before the first own answer, in
+  discussions and wikis of others and in restricted course sections are only shown to people who can
+  open that page.
+- Prompts, shared notes and teaching notes can only be edited while the author still holds the
+  matching capability. Private highlights have a rate limit of their own.
+- Restore checks links and choices in the backup file. The privacy export finds people who only
+  arranged board cards.
+- Fixed: the text before and after a quote lost its outer space, which made finding a passage again
+  less precise.
+
 ## 1.0.6 (2026-12-11)
 
 - Fixed: dragged board cards stayed greyed out and their new position was not saved. The card

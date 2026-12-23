@@ -68,7 +68,7 @@ $reactionlabels = [];
 foreach (annotation_manager::enabled_reactions() as $r) {
     $reactionlabels[$r] = get_string('reaction_' . $r, 'local_annotator');
 }
-$cardctx = static function(stdClass $item) use ($taglabels, $reactionlabels, $canarrange, $policy): array {
+$cardctx = static function (stdClass $item) use ($taglabels, $reactionlabels, $canarrange, $policy): array {
     $reactions = [];
     foreach ($item->reactions as $r) {
         if (isset($reactionlabels[$r['type']])) {
@@ -114,7 +114,7 @@ foreach ($cmids as $id) {
 $pending = [];
 $pendingcount = 0;
 if ($canmoderate) {
-    $queue = moderation_manager::queue($courseid);
+    $queue = moderation_manager::queue($courseid, (int)$USER->id);
     $userids = array_merge(array_column($queue['items'], 'userid'), array_column($queue['replies'], 'userid'));
     $users = $userids ? user_get_users_by_id(array_unique($userids)) : [];
     foreach ($queue['items'] as $item) {
@@ -141,9 +141,9 @@ if ($canmoderate) {
 $hotspots = [];
 if ($policy->has('viewheatmap')) {
     $rank = 0;
-    foreach (heatmap_analyzer::course_hotspots($courseid) as $spot) {
+    foreach (heatmap_analyzer::course_hotspots($courseid, (int)$USER->id) as $spot) {
         $sample = $DB->get_record('local_annotator_items', ['id' => $spot->sampleid]);
-        if (!$sample || ($sample->cmid && (!isset($modinfo->cms[$sample->cmid]) || !$modinfo->cms[$sample->cmid]->uservisible))) {
+        if (!$sample) {
             continue;
         }
         $hotspots[] = [
@@ -164,8 +164,10 @@ if ($policy->timeend && !$policy->expired) {
 $exports = [];
 if ($policy->can_export() && ($canedit || $canmoderate)) {
     foreach (['csv' => 'exportsummarycsv', 'json' => 'exportsummaryjson'] as $format => $string) {
-        $exports[] = ['label' => get_string($string, 'local_annotator'), 'url' => (new moodle_url('/local/annotator/export.php',
-            ['id' => $courseid, 'format' => $format, 'cmid' => $cmid, 'sesskey' => sesskey()]))->out(false)];
+        $exports[] = ['label' => get_string($string, 'local_annotator'), 'url' => (new moodle_url(
+            '/local/annotator/export.php',
+            ['id' => $courseid, 'format' => $format, 'cmid' => $cmid, 'sesskey' => sesskey()]
+        ))->out(false)];
     }
 }
 $statuslabel = $policy->locked ? get_string('statuslocked', 'local_annotator')

@@ -31,7 +31,6 @@ use local_annotator\local\policy\policy_resolver;
  * @covers     \local_annotator\local\policy\context_guard
  */
 final class policy_resolver_test extends \advanced_testcase {
-
     /** @var \stdClass Course. */
     protected \stdClass $course;
     /** @var \stdClass Page activity. */

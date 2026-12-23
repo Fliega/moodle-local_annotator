@@ -47,7 +47,6 @@ use stdClass;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class policy_resolver {
-
     /** @var string Layer switched off. */
     public const MODE_DISABLED = 'disabled';
     /** @var string Private notes only. */
@@ -150,6 +149,9 @@ final class policy_resolver {
                 $coursemode = $result->mode;
                 self::apply($result, $activity, true);
                 $result->mode = self::min_mode($activity->mode, $coursemode);
+            } else if ($activity) {
+                // An activity that follows the course can still be locked on its own.
+                $result->locked = (int)($result->locked || $activity->locked);
             }
         }
         return $result;
@@ -284,14 +286,24 @@ final class policy_resolver {
     }
 
     /**
-     * Sets only the locked flag, creating an inheriting row when needed.
+     * Sets only the locked flag, creating a row when needed.
+     *
+     * A new course row starts from the site defaults, so locking a course never switches
+     * off approval or think first. A new activity row inherits from the course.
      *
      * @param context $context
      * @param bool $locked
      */
     public static function set_locked(context $context, bool $locked): void {
         $row = self::get_record($context->id);
-        $data = $row ? clone $row : (object)['mode' => self::MODE_INHERIT];
+        if (!$row && !$locked) {
+            return;
+        }
+        if ($row) {
+            $data = clone $row;
+        } else {
+            $data = $context instanceof context_course ? self::site_defaults() : (object)['mode' => self::MODE_INHERIT];
+        }
         $data->locked = $locked ? 1 : 0;
         self::save($context, $data);
     }
@@ -306,13 +318,16 @@ final class policy_resolver {
      */
     public static function purge(int $contextid): void {
         cache::make('local_annotator', 'policy')->delete($contextid);
-        self::$memo = [];
+        self::reset_memo();
     }
 
     /**
-     * Resets the request memo. Used by unit tests.
+     * Resets the request memo and the memos that depend on the policy.
      */
     public static function reset_memo(): void {
         self::$memo = [];
+        group_scope::reset_memo();
+        page_access::reset_memo();
+        \local_annotator\local\collaboration\annotation_manager::reset_memo();
     }
 }

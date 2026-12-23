@@ -34,7 +34,6 @@ namespace local_annotator\local\anchoring;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class anchor_validator {
-
     /** @var int Maximum context length stored on each side of the quote. */
     public const CONTEXT_LENGTH = 64;
 
@@ -72,8 +71,8 @@ final class anchor_validator {
 
         return [
             'exact' => $exact,
-            'prefix' => self::trim_context(self::clean_text((string)($anchor['prefix'] ?? '')), true),
-            'suffix' => self::trim_context(self::clean_text((string)($anchor['suffix'] ?? '')), false),
+            'prefix' => self::trim_context(self::clean_text((string)($anchor['prefix'] ?? ''), false), true),
+            'suffix' => self::trim_context(self::clean_text((string)($anchor['suffix'] ?? ''), false), false),
             'start' => $start,
             'end' => $end,
             'blockkey' => $blockkey,
@@ -83,11 +82,15 @@ final class anchor_validator {
     /**
      * Removes control characters except tab and line breaks, and invalid UTF-8.
      *
+     * The context of a quote is not trimmed: the browser compares it with the characters next
+     * to the quote, and those usually start or end with a space.
+     *
      * @param string $text
+     * @param bool $trim Remove white space around the text.
      * @return string
      */
-    public static function clean_text(string $text): string {
-        $text = clean_param($text, PARAM_RAW_TRIMMED);
+    public static function clean_text(string $text, bool $trim = true): string {
+        $text = clean_param($text, $trim ? PARAM_RAW_TRIMMED : PARAM_RAW);
         $text = \core_text::convert($text, 'utf-8', 'utf-8');
         return (string)preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $text);
     }

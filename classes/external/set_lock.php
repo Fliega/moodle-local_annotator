@@ -30,7 +30,6 @@ use core_external\external_value;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class set_lock extends external_api {
-
     /**
      * Parameters.
      *

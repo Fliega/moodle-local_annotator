@@ -31,7 +31,6 @@ use local_annotator\local\external_helper;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class toggle_reaction extends external_api {
-
     /**
      * Parameters.
      *
@@ -55,12 +54,18 @@ class toggle_reaction extends external_api {
         global $DB;
         $params = self::validate_parameters(self::execute_parameters(), ['itemid' => $itemid, 'reaction' => $reaction]);
         [$item, $context, $policy] = external_helper::prepare_item($params['itemid']);
-        $active = \local_annotator\local\collaboration\thread_manager::toggle_reaction($policy, $context, $item,
-            $params['reaction']);
+        $active = \local_annotator\local\collaboration\thread_manager::toggle_reaction(
+            $policy,
+            $context,
+            $item,
+            $params['reaction']
+        );
         return [
             'active' => $active,
-            'count' => $DB->count_records('local_annotator_reactions',
-                ['itemid' => $item->id, 'reaction' => $params['reaction']]),
+            'count' => $DB->count_records(
+                'local_annotator_reactions',
+                ['itemid' => $item->id, 'reaction' => $params['reaction']]
+            ),
         ];
     }
 

@@ -34,7 +34,6 @@ use renderer_base;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class setup_status implements \renderable, \templatable {
-
     /** @var string[] Settings pages in wizard order. */
     public const STEPS = [
         'local_annotator_general' => 'stepactivation',
@@ -49,6 +48,7 @@ class setup_status implements \renderable, \templatable {
      * @param string $current Section name of the page being shown, '' on the assistant page.
      */
     public function __construct(
+        /** @var string Section name of the page being shown. */
         protected string $current = '',
     ) {
     }

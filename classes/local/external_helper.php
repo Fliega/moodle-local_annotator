@@ -39,7 +39,6 @@ use stdClass;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class external_helper {
-
     /**
      * Validates a context id and returns the context with the user's policy.
      *

@@ -30,7 +30,6 @@ use core_external\external_value;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class board_move_card extends external_api {
-
     /**
      * Parameters.
      *
@@ -67,14 +66,24 @@ class board_move_card extends external_api {
         // without calling validate_context() a second time in the same request.
         $item = $DB->get_record('local_annotator_items', ['id' => $params['itemid']], '*', MUST_EXIST);
         $itemcontext = \context::instance_by_id($item->contextid);
-        if ((int)$item->courseid !== $params['courseid']
+        if (
+            (int)$item->courseid !== $params['courseid']
                 || $itemcontext->get_course_context()->id !== $context->id
                 || !\local_annotator\local\collaboration\annotation_manager::can_view(
-                    \local_annotator\local\policy\policy_resolver::resolve($itemcontext), $itemcontext, $item, (int)$USER->id)) {
+                    \local_annotator\local\policy\policy_resolver::resolve($itemcontext),
+                    $itemcontext,
+                    $item,
+                    (int)$USER->id
+                )
+        ) {
             throw new \moodle_exception('errornopermission', 'local_annotator');
         }
-        \local_annotator\local\collaboration\board_manager::move_card($params['courseid'], $params['itemid'],
-            $params['columnid'], $params['position']);
+        \local_annotator\local\collaboration\board_manager::move_card(
+            $params['courseid'],
+            $params['itemid'],
+            $params['columnid'],
+            $params['position']
+        );
         return ['success' => true];
     }
 

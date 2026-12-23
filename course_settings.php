@@ -51,19 +51,30 @@ $sitemode = get_config('local_annotator', 'sitemode') ?: policy_resolver::MODE_D
 if ($action === 'resetshared') {
     require_capability('local/annotator:moderate', $context);
     if (optional_param('confirm', 0, PARAM_BOOL) && confirm_sesskey()) {
-        $ids = $DB->get_fieldset_select('local_annotator_items', 'id',
-            "courseid = ? AND visibility IN ('shared', 'prompt')", [$courseid]);
+        $ids = $DB->get_fieldset_select(
+            'local_annotator_items',
+            'id',
+            "courseid = ? AND visibility IN ('shared', 'prompt')",
+            [$courseid]
+        );
         annotation_manager::delete_items(array_map('intval', $ids));
         $colids = $DB->get_fieldset_select('local_annotator_boardcols', 'id', 'courseid = ?', [$courseid]);
         if ($colids) {
             $DB->delete_records_list('local_annotator_boardcards', 'columnid', $colids);
         }
-        redirect($url, get_string('resetshareddone', 'local_annotator', count($ids)), null,
-            \core\output\notification::NOTIFY_SUCCESS);
+        redirect(
+            $url,
+            get_string('resetshareddone', 'local_annotator', count($ids)),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
     }
     echo $OUTPUT->header();
-    echo $OUTPUT->confirm(get_string('resetsharedconfirm', 'local_annotator'),
-        new moodle_url($url, ['action' => 'resetshared', 'confirm' => 1, 'sesskey' => sesskey()]), $url);
+    echo $OUTPUT->confirm(
+        get_string('resetsharedconfirm', 'local_annotator'),
+        new moodle_url($url, ['action' => 'resetshared', 'confirm' => 1, 'sesskey' => sesskey()]),
+        $url
+    );
     echo $OUTPUT->footer();
     exit;
 }
@@ -107,10 +118,15 @@ foreach ($modinfo->get_cms() as $cm) {
     $table->data[] = [
         $OUTPUT->pix_icon('monologo', '', $cm->modname, ['class' => 'activityicon me-1']) . $cm->get_formatted_name(),
         get_string('mode' . ($ownlabel === 'disabled' ? 'off' : $ownlabel), 'local_annotator'),
-        html_writer::span(get_string('mode' . ($effective === 'disabled' ? 'off' : $effective), 'local_annotator'),
-            'lannot-modebadge lannot-modebadge--' . $effective),
-        html_writer::link(new moodle_url('/course/modedit.php', ['update' => $cm->id], 'id_local_annotator_hdr'),
-            get_string('edit'), ['class' => 'btn btn-sm btn-outline-secondary']),
+        html_writer::span(
+            get_string('mode' . ($effective === 'disabled' ? 'off' : $effective), 'local_annotator'),
+            'lannot-modebadge lannot-modebadge--' . $effective
+        ),
+        html_writer::link(
+            new moodle_url('/course/modedit.php', ['update' => $cm->id], 'id_local_annotator_hdr'),
+            get_string('edit'),
+            ['class' => 'btn btn-sm btn-outline-secondary']
+        ),
     ];
 }
 echo $OUTPUT->heading(get_string('activityoverview', 'local_annotator'), 3);
@@ -121,8 +137,12 @@ if (has_capability('local/annotator:moderate', $context)) {
     echo $OUTPUT->heading(get_string('dangerzone', 'local_annotator'), 3);
     echo html_writer::div(
         html_writer::tag('p', get_string('resetshared_desc', 'local_annotator'), ['class' => 'mb-2']) .
-        html_writer::link(new moodle_url($url, ['action' => 'resetshared']), get_string('resetshared', 'local_annotator'),
-            ['class' => 'btn btn-outline-danger btn-sm']),
-        'card card-body border-danger mb-4');
+        html_writer::link(
+            new moodle_url($url, ['action' => 'resetshared']),
+            get_string('resetshared', 'local_annotator'),
+            ['class' => 'btn btn-outline-danger btn-sm']
+        ),
+        'card card-body border-danger mb-4'
+    );
 }
 echo $OUTPUT->footer();

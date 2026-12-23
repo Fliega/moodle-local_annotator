@@ -22,13 +22,17 @@ use context_module;
 /**
  * Applies Moodle group modes to the shared layer.
  *
- * The group mode of the activity is used when there is one, otherwise the course group
- * mode. Rules:
+ * The group mode of the activity is used when the module supports groups. Modules without
+ * group support (page, book, glossary, folder, url) and the course page follow the course
+ * group mode. Rules:
  *
  *  - No groups, or cross group sharing enabled by the teacher: everyone sees everything.
  *  - Visible groups: everyone reads everything, new notes are tagged with the author's group.
- *  - Separate groups: users see notes of their own groups plus course wide items (group 0,
- *    for example teacher prompts). Users with moodle/site:accessallgroups see all groups.
+ *  - Separate groups: users see notes of their own groups plus items of staff. Notes that
+ *    carry no group (the author had none, the group was deleted, or cross group sharing was
+ *    on at that time) follow their author: staff is read by everyone, a student only by
+ *    members of the same group. Replies carry no group and follow the same author rule.
+ *    Users with moodle/site:accessallgroups see all groups.
  *
  * @package    local_annotator
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
@@ -36,6 +40,11 @@ use context_module;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class group_scope {
+    /** @var array<string, int[]|null> Request level memo of readable groups. */
+    private static array $memo = [];
+
+    /** @var array<string, array<int, bool>> Request level memo of the members of a user's groups. */
+    private static array $mates = [];
 
     /**
      * Returns the group mode that applies to the context.
@@ -47,7 +56,9 @@ final class group_scope {
     public static function group_mode(context $context, int $courseid): int {
         if ($context instanceof context_module) {
             $cm = get_fast_modinfo($courseid)->get_cm($context->instanceid);
-            return (int)groups_get_activity_groupmode($cm);
+            if (plugin_supports('mod', $cm->modname, FEATURE_GROUPS, false)) {
+                return (int)groups_get_activity_groupmode($cm);
+            }
         }
         $course = get_course($courseid);
         return (int)$course->groupmode;
@@ -55,6 +66,8 @@ final class group_scope {
 
     /**
      * Group ids whose shared notes the user may read, or null for no restriction.
+     *
+     * The list contains 0 for notes without a group. Those also need can_read_author().
      *
      * @param effective_policy $policy
      * @param context $context
@@ -65,11 +78,91 @@ final class group_scope {
         if ($policy->crossgroup) {
             return null;
         }
-        $mode = self::group_mode($context, $policy->courseid);
-        if ($mode !== SEPARATEGROUPS || has_capability('moodle/site:accessallgroups', $context, $userid)) {
-            return null;
+        $key = $context->id . ':' . $userid;
+        if (!array_key_exists($key, self::$memo)) {
+            $mode = self::group_mode($context, $policy->courseid);
+            $open = $mode !== SEPARATEGROUPS || has_capability('moodle/site:accessallgroups', $context, $userid);
+            self::$memo[$key] = $open ? null : array_merge([0], self::user_groups($policy, $context, $userid));
         }
-        return array_merge([0], self::user_groups($policy, $context, $userid));
+        return self::$memo[$key];
+    }
+
+    /**
+     * The user's own groups when the user is limited to them, or null for no restriction.
+     *
+     * @param effective_policy $policy
+     * @param context $context
+     * @param int $userid
+     * @return int[]|null
+     */
+    public static function own_groups(effective_policy $policy, context $context, int $userid): ?array {
+        $groups = self::readable_groups($policy, $context, $userid);
+        return $groups === null ? null : array_values(array_diff($groups, [0]));
+    }
+
+    /**
+     * Whether the user may read content that carries no group of its own, judged by its author.
+     *
+     * @param effective_policy $policy
+     * @param context $context
+     * @param int $authorid
+     * @param int $userid The reader.
+     * @return bool
+     */
+    public static function can_read_author(effective_policy $policy, context $context, int $authorid, int $userid): bool {
+        if ($authorid === $userid) {
+            return true;
+        }
+        $groups = self::own_groups($policy, $context, $userid);
+        if ($groups === null || has_capability('local/annotator:createprompts', $context, $authorid)) {
+            return true;
+        }
+        return isset(self::members($groups)[$authorid]);
+    }
+
+    /**
+     * Whether the user may read a shared note as far as groups are concerned.
+     *
+     * @param effective_policy $policy
+     * @param context $context
+     * @param \stdClass $item
+     * @param int $userid
+     * @return bool
+     */
+    public static function can_read_item(effective_policy $policy, context $context, \stdClass $item, int $userid): bool {
+        $groups = self::own_groups($policy, $context, $userid);
+        if ($groups === null || in_array((int)$item->groupid, $groups, true)) {
+            return true;
+        }
+        return (int)$item->groupid === 0 && self::can_read_author($policy, $context, (int)$item->userid, $userid);
+    }
+
+    /**
+     * Clears the request memo.
+     */
+    public static function reset_memo(): void {
+        self::$memo = [];
+        self::$mates = [];
+    }
+
+    /**
+     * Members of the given groups.
+     *
+     * @param int[] $groupids
+     * @return array<int, bool> Keyed by user id.
+     */
+    private static function members(array $groupids): array {
+        global $DB;
+        if (!$groupids) {
+            return [];
+        }
+        $key = implode(',', $groupids);
+        if (!isset(self::$mates[$key])) {
+            [$insql, $params] = $DB->get_in_or_equal($groupids);
+            $ids = $DB->get_fieldset_select('groups_members', 'userid', "groupid $insql", $params);
+            self::$mates[$key] = array_fill_keys(array_map('intval', $ids), true);
+        }
+        return self::$mates[$key];
     }
 
     /**

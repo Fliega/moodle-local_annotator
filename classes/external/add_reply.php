@@ -31,7 +31,6 @@ use local_annotator\local\external_helper;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class add_reply extends external_api {
-
     /**
      * Parameters.
      *

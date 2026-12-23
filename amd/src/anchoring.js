@@ -38,6 +38,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/* eslint-disable no-bitwise */
+
 /** @type {number} Characters of context stored on each side of a quote. */
 export const CONTEXT = 32;
 

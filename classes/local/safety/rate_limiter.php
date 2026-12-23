@@ -27,6 +27,9 @@ use cache;
  * approximation: cheap (two cache reads, one write) and good enough to stop scripted
  * flooding during a live seminar, without punishing fast typists.
  *
+ * Private highlights are counted on their own with a higher limit: they bother nobody, but
+ * a script must not be able to fill the table either.
+ *
  * Staff with local/annotator:moderate are not limited, so a teacher seeding a board
  * with twenty prompts before class is never blocked.
  *
@@ -36,28 +39,36 @@ use cache;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class rate_limiter {
+    /** @var int How many private highlights are allowed for each shared post of the limit. */
+    public const PRIVATE_FACTOR = 10;
 
     /**
      * Records one write and throws when the user is over the limit.
      *
      * @param int $userid
      * @param \context $context Used for the moderator exemption.
+     * @param bool $private True for a private highlight, which has a limit of its own.
      * @throws \moodle_exception errorratelimit
      */
-    public static function hit(int $userid, \context $context): void {
+    public static function hit(int $userid, \context $context, bool $private = false): void {
         $limit = (int)get_config('local_annotator', 'ratelimit');
         if ($limit <= 0 || has_capability('local/annotator:moderate', $context, $userid)) {
             return;
         }
+        $prefix = $userid . '_';
+        if ($private) {
+            $limit *= self::PRIVATE_FACTOR;
+            $prefix = 'p' . $prefix;
+        }
         $cache = cache::make('local_annotator', 'ratelimit');
         $now = time();
         $minute = intdiv($now, 60);
-        $current = (int)$cache->get($userid . '_' . $minute);
-        $previous = (int)$cache->get($userid . '_' . ($minute - 1));
+        $current = (int)$cache->get($prefix . $minute);
+        $previous = (int)$cache->get($prefix . ($minute - 1));
         $weight = (60 - ($now % 60)) / 60;
         if ($current + $previous * $weight >= $limit) {
             throw new \moodle_exception('errorratelimit', 'local_annotator');
         }
-        $cache->set($userid . '_' . $minute, $current + 1);
+        $cache->set($prefix . $minute, $current + 1);
     }
 }

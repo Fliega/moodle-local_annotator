@@ -31,7 +31,6 @@ use local_annotator\local\external_helper;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class create_annotation extends external_api {
-
     /**
      * Parameters.
      *
@@ -74,10 +73,30 @@ class create_annotation extends external_api {
      * @param array $anchor
      * @return array
      */
-    public static function execute(int $contextid, string $pagekey, string $pageurl, string $visibility, string $color,
-            string $tag, string $labels, string $note, bool $blindfirst, array $anchor): array {
-        $params = self::validate_parameters(self::execute_parameters(), compact('contextid', 'pagekey', 'pageurl',
-            'visibility', 'color', 'tag', 'labels', 'note', 'blindfirst', 'anchor'));
+    public static function execute(
+        int $contextid,
+        string $pagekey,
+        string $pageurl,
+        string $visibility,
+        string $color,
+        string $tag,
+        string $labels,
+        string $note,
+        bool $blindfirst,
+        array $anchor
+    ): array {
+        $params = self::validate_parameters(self::execute_parameters(), compact(
+            'contextid',
+            'pagekey',
+            'pageurl',
+            'visibility',
+            'color',
+            'tag',
+            'labels',
+            'note',
+            'blindfirst',
+            'anchor'
+        ));
         [$context, $policy] = external_helper::prepare($params['contextid']);
         $record = \local_annotator\local\collaboration\annotation_manager::create($policy, $context, $params);
         return external_helper::export_record($policy, $context, $record);
