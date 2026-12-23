@@ -30,6 +30,7 @@ use local_annotator\local\collaboration\board_manager;
 use local_annotator\local\collaboration\heatmap_analyzer;
 use local_annotator\local\export\study_exporter;
 use local_annotator\local\policy\context_guard;
+use local_annotator\local\policy\group_scope;
 use local_annotator\local\policy\policy_resolver;
 use local_annotator\local\study_query;
 
@@ -102,7 +103,11 @@ switch ($format) {
         if (!$itempolicy->can_view_heatmap()) {
             throw new moodle_exception('errornopermission', 'local_annotator');
         }
-        $data = heatmap_analyzer::for_page($itemcontext, required_param('pagekey', PARAM_TEXT));
+        $data = heatmap_analyzer::for_page(
+            $itemcontext,
+            required_param('pagekey', PARAM_TEXT),
+            group_scope::own_groups($itempolicy, $itemcontext, (int)$USER->id)
+        );
         $ids = array_column($data['blocks'], 'sampleid');
         $samples = $ids ? $DB->get_records_list('local_annotator_items', 'id', $ids, '', 'id, quoteexact') : [];
         $exporter->heatmap($data['blocks'], array_map(static fn($s) => shorten_text($s->quoteexact, 200), $samples));

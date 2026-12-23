@@ -18,6 +18,8 @@ namespace local_annotator\local\collaboration;
 
 use context;
 use local_annotator\local\policy\effective_policy;
+use local_annotator\local\policy\group_scope;
+use local_annotator\local\policy\policy_resolver;
 use local_annotator\local\safety\content_filter;
 use local_annotator\local\safety\rate_limiter;
 use stdClass;
@@ -30,13 +32,15 @@ use stdClass;
  * Think-Pair-Share enforced on the server, the browser never receives hidden replies.
  * Staff with local/annotator:moderate always see everything.
  *
+ * With separate groups and without cross group sharing, users read their own replies and
+ * those of staff and of members of their groups.
+ *
  * @package    local_annotator
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class thread_manager {
-
     /**
      * Returns the visible replies of an item.
      *
@@ -65,6 +69,10 @@ final class thread_manager {
            ORDER BY r.timecreated ASC, r.id ASC",
             $params
         );
+        $replies = array_filter(
+            $replies,
+            static fn($r) => group_scope::can_read_author($policy, $context, (int)$r->userid, $userid)
+        );
 
         $blindlocked = false;
         $hidden = 0;
@@ -84,8 +92,13 @@ final class thread_manager {
         }
 
         $userids = array_unique(array_map(static fn($r) => (int)$r->userid, $replies));
-        $users = $userids ? $DB->get_records_list('user', 'id', $userids, '',
-            implode(',', \core_user\fields::get_picture_fields())) : [];
+        $users = $userids ? $DB->get_records_list(
+            'user',
+            'id',
+            $userids,
+            '',
+            implode(',', \core_user\fields::get_picture_fields())
+        ) : [];
         $showauthors = (bool)get_config('local_annotator', 'showauthors') || $moderator;
         $viewfullnames = has_capability('moodle/site:viewfullnames', $context, $userid);
         $staffids = self::staff_ids($context, array_keys($users));
@@ -104,6 +117,51 @@ final class thread_manager {
             $out[] = $reply;
         }
         return ['replies' => $out, 'blindlocked' => $blindlocked, 'hiddencount' => $hidden];
+    }
+
+    /**
+     * Number of published replies per item, limited to replies the user may read.
+     *
+     * @param stdClass[] $items Records with id and contextid.
+     * @param int $userid
+     * @return array<int, int> Keyed by item id, items without replies are missing.
+     */
+    public static function reply_counts(array $items, int $userid): array {
+        global $DB;
+        $open = [];
+        $limited = [];
+        $scopes = [];
+        foreach ($items as $item) {
+            $contextid = (int)$item->contextid;
+            if (!isset($scopes[$contextid])) {
+                $context = context::instance_by_id($contextid);
+                $scopes[$contextid] = [policy_resolver::resolve($context, $userid), $context];
+            }
+            if (group_scope::readable_groups($scopes[$contextid][0], $scopes[$contextid][1], $userid) === null) {
+                $open[] = (int)$item->id;
+            } else {
+                $limited[(int)$item->id] = $contextid;
+            }
+        }
+        $counts = [];
+        if ($open) {
+            [$insql, $params] = $DB->get_in_or_equal($open);
+            $counts = $DB->get_records_sql_menu("SELECT itemid, COUNT(1)
+                FROM {local_annotator_replies} WHERE itemid $insql AND status = 0 GROUP BY itemid", $params);
+        }
+        if ($limited) {
+            [$insql, $params] = $DB->get_in_or_equal(array_keys($limited));
+            $rows = $DB->get_recordset_sql("SELECT itemid, userid, COUNT(1) AS cnt
+                FROM {local_annotator_replies} WHERE itemid $insql AND status = 0 GROUP BY itemid, userid", $params);
+            foreach ($rows as $row) {
+                [$policy, $context] = $scopes[$limited[$row->itemid]];
+                if (group_scope::can_read_author($policy, $context, (int)$row->userid, $userid)) {
+                    $counts[$row->itemid] = ($counts[$row->itemid] ?? 0) + (int)$row->cnt;
+                }
+            }
+            $rows->close();
+        }
+        return array_map('intval', $counts);
     }
 
     /**
@@ -166,12 +224,16 @@ final class thread_manager {
      * Deletes a reply (author or moderator).
      *
      * @param effective_policy $policy
+     * @param context $context
      * @param stdClass $reply
      * @throws \moodle_exception
      */
-    public static function delete_reply(effective_policy $policy, stdClass $reply): void {
+    public static function delete_reply(effective_policy $policy, context $context, stdClass $reply): void {
         global $DB, $USER;
-        if ((int)$reply->userid !== (int)$USER->id && !$policy->has('moderate')) {
+        if (
+            (int)$reply->userid !== (int)$USER->id && (!$policy->has('moderate')
+                || !group_scope::can_read_author($policy, $context, (int)$reply->userid, (int)$USER->id))
+        ) {
             throw new \moodle_exception('errornopermission', 'local_annotator');
         }
         $DB->delete_records('local_annotator_replies', ['id' => $reply->id]);

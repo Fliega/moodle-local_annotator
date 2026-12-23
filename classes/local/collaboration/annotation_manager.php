@@ -20,6 +20,7 @@ use context;
 use local_annotator\local\anchoring\anchor_validator;
 use local_annotator\local\policy\effective_policy;
 use local_annotator\local\policy\group_scope;
+use local_annotator\local\policy\page_access;
 use local_annotator\local\safety\content_filter;
 use local_annotator\local\safety\rate_limiter;
 use stdClass;
@@ -38,7 +39,6 @@ use stdClass;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class annotation_manager {
-
     /** @var string Private to the author. */
     public const VIS_PERSONAL = 'personal';
     /** @var string Visible to the class (or the author's group). */
@@ -67,6 +67,9 @@ final class annotation_manager {
     /** @var int Upper limit of items returned for one page, protects the browser on huge classes. */
     public const PAGE_LIMIT = 3000;
 
+    /** @var array<string, bool> Request level memo: has the user shared a note in the context. */
+    private static array $shared = [];
+
     /**
      * Creates an annotation.
      *
@@ -81,9 +84,7 @@ final class annotation_manager {
 
         $visibility = (string)($data['visibility'] ?? self::VIS_PERSONAL);
         self::require_visibility_allowed($policy, $visibility);
-        if ($visibility !== self::VIS_PERSONAL) {
-            rate_limiter::hit((int)$USER->id, $context);
-        }
+        rate_limiter::hit((int)$USER->id, $context, $visibility === self::VIS_PERSONAL);
 
         $anchor = anchor_validator::validate((array)($data['anchor'] ?? []));
         $note = self::clean_note((string)($data['note'] ?? ''));
@@ -92,11 +93,10 @@ final class annotation_manager {
             $pageurl = '';
         }
 
+        $labels = self::clean_labels((string)($data['labels'] ?? ''));
         $status = self::STATUS_ACTIVE;
-        if ($visibility === self::VIS_SHARED && !$policy->has('moderate')) {
-            if ($policy->premoderation || content_filter::is_flagged($note . ' ' . $anchor['exact'])) {
-                $status = self::STATUS_PENDING;
-            }
+        if ($visibility === self::VIS_SHARED && self::needs_approval($policy, $note, $anchor['exact'], $labels)) {
+            $status = self::STATUS_PENDING;
         }
 
         $now = time();
@@ -112,7 +112,7 @@ final class annotation_manager {
             'status' => $status,
             'color' => self::clean_choice((string)($data['color'] ?? ''), self::COLORS, 'yellow'),
             'tag' => self::clean_choice((string)($data['tag'] ?? ''), self::TAGS, ''),
-            'labels' => self::clean_labels((string)($data['labels'] ?? '')),
+            'labels' => $labels,
             'featured' => 0,
             'locked' => 0,
             'blindfirst' => ($visibility === self::VIS_PROMPT && !empty($data['blindfirst'])) ? 1 : 0,
@@ -128,6 +128,7 @@ final class annotation_manager {
             'timemodified' => $now,
         ];
         $record->id = $DB->insert_record('local_annotator_items', $record);
+        self::reset_memo();
 
         \local_annotator\event\annotation_created::create_from_item($record, $context)->trigger();
 
@@ -143,6 +144,10 @@ final class annotation_manager {
 
     /**
      * Updates an annotation owned by the acting user.
+     *
+     * For users who cannot moderate, a note that is shared with new content goes through the
+     * same approval and word list checks as a new note, whichever field was changed. A note
+     * hidden by a moderator stays hidden until a moderator shows it again.
      *
      * @param effective_policy $policy
      * @param context $context
@@ -164,21 +169,29 @@ final class annotation_manager {
             throw new \moodle_exception('errorlocked', 'local_annotator');
         }
 
+        $republish = false;
         if (isset($data['visibility']) && $data['visibility'] !== $item->visibility) {
             // Only the private <-> shared switch is offered to users.
             $target = (string)$data['visibility'];
-            if (!in_array($target, [self::VIS_PERSONAL, self::VIS_SHARED], true)
-                    || !in_array($item->visibility, [self::VIS_PERSONAL, self::VIS_SHARED], true)) {
+            if (
+                !in_array($target, [self::VIS_PERSONAL, self::VIS_SHARED], true)
+                    || !in_array($item->visibility, [self::VIS_PERSONAL, self::VIS_SHARED], true)
+            ) {
                 throw new \moodle_exception('errornopermission', 'local_annotator');
             }
             self::require_visibility_allowed($policy, $target);
+            if ($target === self::VIS_SHARED) {
+                rate_limiter::hit((int)$USER->id, $context);
+            }
+            $republish = true;
             $item->visibility = $target;
             $item->groupid = $target === self::VIS_SHARED
                 ? group_scope::posting_group($policy, $context, (int)$USER->id) : 0;
-            $item->status = self::STATUS_ACTIVE;
-            if ($target === self::VIS_SHARED && !$policy->has('moderate') && $policy->premoderation) {
-                $item->status = self::STATUS_PENDING;
+            if ((int)$item->status !== self::STATUS_HIDDEN || $policy->has('moderate')) {
+                $item->status = self::STATUS_ACTIVE;
             }
+        } else if (!self::can_edit($policy, $item)) {
+            throw new \moodle_exception('errornopermission', 'local_annotator');
         }
         if (isset($data['color'])) {
             $item->color = self::clean_choice((string)$data['color'], self::COLORS, $item->color);
@@ -187,17 +200,24 @@ final class annotation_manager {
             $item->tag = self::clean_choice((string)$data['tag'], self::TAGS, '');
         }
         if (isset($data['labels'])) {
-            $item->labels = self::clean_labels((string)$data['labels']);
+            $labels = self::clean_labels((string)$data['labels']);
+            $republish = $republish || $labels !== (string)$item->labels;
+            $item->labels = $labels;
         }
         if (isset($data['note'])) {
-            $item->notebody = self::clean_note((string)$data['note']);
-            if ($item->visibility === self::VIS_SHARED && !$policy->has('moderate')
-                    && content_filter::is_flagged($item->notebody)) {
-                $item->status = self::STATUS_PENDING;
-            }
+            $note = self::clean_note((string)$data['note']);
+            $republish = $republish || $note !== (string)$item->notebody;
+            $item->notebody = $note;
+        }
+        if (
+            $republish && $item->visibility === self::VIS_SHARED && (int)$item->status === self::STATUS_ACTIVE
+                && self::needs_approval($policy, (string)$item->notebody, (string)$item->quoteexact, (string)$item->labels)
+        ) {
+            $item->status = self::STATUS_PENDING;
         }
         $item->timemodified = time();
         $DB->update_record('local_annotator_items', $item);
+        self::reset_memo();
         heatmap_analyzer::purge($context->id, $item->pagekey);
         return $item;
     }
@@ -244,6 +264,7 @@ final class annotation_manager {
             $DB->delete_records_select('local_annotator_boardcards', "itemid $insql", $params);
             $DB->delete_records_select('local_annotator_items', "id $insql", $params);
         }
+        self::reset_memo();
     }
 
     /**
@@ -287,7 +308,8 @@ final class annotation_manager {
             case self::VIS_TEACHER:
                 return $policy->has('teachernotes');
             case self::VIS_PROMPT:
-                return $policy->is_collaborative() && (int)$item->status === self::STATUS_ACTIVE;
+                return $policy->is_collaborative() && (int)$item->status === self::STATUS_ACTIVE
+                    && page_access::can_read($context, (string)$item->pagekey, $userid);
             case self::VIS_SHARED:
                 if (!$policy->is_collaborative()) {
                     return false;
@@ -295,10 +317,41 @@ final class annotation_manager {
                 if ((int)$item->status !== self::STATUS_ACTIVE && !$policy->has('moderate')) {
                     return false;
                 }
-                $groups = group_scope::readable_groups($policy, $context, $userid);
-                return $groups === null || in_array((int)$item->groupid, $groups, true);
+                return !self::is_blind_locked($policy, $context, $userid)
+                    && group_scope::can_read_item($policy, $context, $item, $userid)
+                    && page_access::can_read($context, (string)$item->pagekey, $userid);
         }
         return false;
+    }
+
+    /**
+     * Whether "think first" still hides the shared notes of others from the user.
+     *
+     * @param effective_policy $policy
+     * @param context $context
+     * @param int $userid
+     * @return bool
+     */
+    public static function is_blind_locked(effective_policy $policy, context $context, int $userid): bool {
+        global $DB;
+        if (!$policy->is_collaborative() || !$policy->blindfirst || $policy->has('moderate')) {
+            return false;
+        }
+        $key = $context->id . ':' . $userid;
+        if (!isset(self::$shared[$key])) {
+            self::$shared[$key] = $DB->record_exists(
+                'local_annotator_items',
+                ['contextid' => $context->id, 'userid' => $userid, 'visibility' => self::VIS_SHARED]
+            );
+        }
+        return !self::$shared[$key];
+    }
+
+    /**
+     * Clears the request memo.
+     */
+    public static function reset_memo(): void {
+        self::$shared = [];
     }
 
     /**
@@ -319,15 +372,9 @@ final class annotation_manager {
         $params = ['contextid' => $context->id, 'pagekey' => $pagekey, 'me' => $userid];
         $where = ['i.userid = :me'];
 
-        $blindlocked = false;
-        if ($policy->is_collaborative()) {
+        $blindlocked = self::is_blind_locked($policy, $context, $userid);
+        if ($policy->is_collaborative() && page_access::can_read($context, $pagekey, $userid)) {
             $where[] = "(i.visibility = 'prompt' AND i.status = 0)";
-
-            $blindlocked = $policy->blindfirst && !$policy->has('moderate') && !$DB->record_exists_select(
-                'local_annotator_items',
-                "contextid = :contextid AND userid = :me AND visibility = 'shared'",
-                ['contextid' => $context->id, 'me' => $userid]
-            );
             if (!$blindlocked) {
                 $shared = "i.visibility = 'shared'";
                 if (!$policy->has('moderate')) {
@@ -351,7 +398,11 @@ final class annotation_manager {
                  WHERE i.contextid = :contextid AND i.pagekey = :pagekey
                    AND (" . implode(' OR ', $where) . ")
               ORDER BY i.featured DESC, i.startoffset ASC, i.id ASC";
-        $items = $DB->get_records_sql($sql, $params, 0, self::PAGE_LIMIT);
+        $items = array_filter(
+            $DB->get_records_sql($sql, $params, 0, self::PAGE_LIMIT),
+            static fn($i) => $i->visibility !== self::VIS_SHARED || (int)$i->userid === $userid
+                || group_scope::can_read_item($policy, $context, $i, $userid)
+        );
         return ['items' => self::decorate($policy, $context, $items, $userid), 'blindlocked' => $blindlocked];
     }
 
@@ -372,10 +423,7 @@ final class annotation_manager {
         $ids = array_keys($items);
         [$insql, $params] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED);
 
-        $replycounts = $DB->get_records_sql_menu(
-            "SELECT itemid, COUNT(1) FROM {local_annotator_replies} WHERE itemid $insql AND status = 0 GROUP BY itemid",
-            $params
-        );
+        $replycounts = thread_manager::reply_counts($items, $userid);
         $reactions = $DB->get_recordset_sql(
             "SELECT itemid, reaction, COUNT(1) AS cnt,
                     SUM(CASE WHEN userid = :me THEN 1 ELSE 0 END) AS mine
@@ -419,7 +467,8 @@ final class annotation_manager {
                     'mine' => $reactionmap[$item->id][$type]['mine'] ?? false,
                 ];
             }
-            $item->canedit = $isown && !($item->visibility === self::VIS_SHARED && !$policy->is_writable());
+            $item->canedit = $isown && self::can_edit($policy, $item)
+                && !($item->visibility === self::VIS_SHARED && !$policy->is_writable());
             $item->candelete = $isown
                 || ($policy->has('moderate') && in_array($item->visibility, [self::VIS_SHARED, self::VIS_PROMPT], true));
             $item->notehtml = format_text((string)$item->notebody, (int)$item->noteformat, ['context' => $context]);
@@ -439,6 +488,38 @@ final class annotation_manager {
             return self::REACTIONS;
         }
         return array_values(array_intersect(self::REACTIONS, explode(',', (string)$raw)));
+    }
+
+    /**
+     * Whether the author still holds the capability the item was created with.
+     *
+     * @param effective_policy $policy
+     * @param stdClass $item
+     * @return bool
+     */
+    private static function can_edit(effective_policy $policy, stdClass $item): bool {
+        return match ($item->visibility) {
+            self::VIS_SHARED => $policy->has('share'),
+            self::VIS_PROMPT => $policy->has('createprompts'),
+            self::VIS_TEACHER => $policy->has('teachernotes'),
+            default => true,
+        };
+    }
+
+    /**
+     * Whether shared text has to wait for a moderator.
+     *
+     * @param effective_policy $policy
+     * @param string $note
+     * @param string $quote
+     * @param string $labels
+     * @return bool
+     */
+    private static function needs_approval(effective_policy $policy, string $note, string $quote, string $labels): bool {
+        if ($policy->has('moderate')) {
+            return false;
+        }
+        return $policy->premoderation || content_filter::is_flagged($note . ' ' . $quote . ' ' . $labels);
     }
 
     /**

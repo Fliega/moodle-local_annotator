@@ -31,7 +31,6 @@ use local_annotator\local\external_helper;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class update_annotation extends external_api {
-
     /**
      * Parameters. Omitted or null values stay unchanged.
      *
@@ -64,10 +63,18 @@ class update_annotation extends external_api {
      * @param string|null $visibility
      * @return array
      */
-    public static function execute(int $id, ?string $color = null, ?string $tag = null, ?string $labels = null,
-            ?string $note = null, ?string $visibility = null): array {
-        $params = self::validate_parameters(self::execute_parameters(),
-            compact('id', 'color', 'tag', 'labels', 'note', 'visibility'));
+    public static function execute(
+        int $id,
+        ?string $color = null,
+        ?string $tag = null,
+        ?string $labels = null,
+        ?string $note = null,
+        ?string $visibility = null
+    ): array {
+        $params = self::validate_parameters(
+            self::execute_parameters(),
+            compact('id', 'color', 'tag', 'labels', 'note', 'visibility')
+        );
         [$item, $context, $policy] = external_helper::prepare_item($params['id']);
         // Only the values the caller actually sent are changed.
         $changes = array_filter($params, static fn($v) => $v !== null);

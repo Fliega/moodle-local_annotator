@@ -120,7 +120,7 @@ Thirteen AJAX functions under `local_annotator_*` serve the reading layer and th
 - require a logged in session and run `validate_context()`,
 - go through the exam guard and the full policy cascade again, whatever the browser claims,
 - validate every parameter with the strictest type and treat notes as plain text, never as HTML,
-- enforce group isolation and *think first* on the server, so hidden content never reaches the browser.
+- enforce group isolation, *think first* and restricted sub pages (hidden chapters, Q&A discussions) on the server, so hidden content never reaches the browser.
 
 No web service user or token is created. The plugin does not talk to external systems and nothing outside Moodle needs access, so the API stays session only, which keeps the attack surface small. If an integration needs access later, the functions can be added to a custom service in the usual way.
 
@@ -128,7 +128,7 @@ No web service user or token is created. The plugin does not talk to external sy
 
 - Full Privacy API: export and deletion per user and per context, including replies and reactions on other people's notes.
 - Teaching artefacts such as tours, board columns and settings are kept on deletion requests, with the user reference removed.
-- The heatmap shows counts only. Passages below the anonymity threshold are left out. Counting private highlights is an admin setting.
+- The heatmap shows counts only. Passages and page totals below the anonymity threshold are left out, and teachers limited to their own groups only get figures about these groups. Counting private highlights is an admin setting.
 - Retention periods for private, shared and staff notes are applied by a nightly task with a time budget.
 
 ## Backup and restore

@@ -17,14 +17,16 @@
 namespace local_annotator\local\collaboration;
 
 use context_module;
+use local_annotator\local\policy\effective_policy;
+use local_annotator\local\policy\policy_resolver;
 use stdClass;
 
 /**
  * Guided reading tours: an ordered path through 3 to 15 highlights of one activity.
  *
- * A tour only references items that every student can see (prompts and active shared
- * notes). Private notes and teaching notes are rejected when the tour is saved, so a
- * tour can never leak them.
+ * A tour only references prompts and active shared notes. Private notes and teaching notes
+ * are rejected when the tour is saved. Every stop is checked again for the reader, because
+ * a note can become private later or belong to a group the reader is not in.
  *
  * @package    local_annotator
  * @copyright  2026 Fliega {@link https://github.com/Fliega}
@@ -32,23 +34,27 @@ use stdClass;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class tour_manager {
-
     /** @var int Minimum number of stops. */
     public const MIN_STEPS = 3;
     /** @var int Maximum number of stops. */
     public const MAX_STEPS = 15;
 
     /**
-     * Items of an activity that may become tour stops.
+     * Items of an activity the current user may see and use as tour stops.
      *
-     * @param int $cmid
+     * @param context_module $context
      * @return stdClass[]
      */
-    public static function candidates(int $cmid): array {
-        global $DB;
-        return $DB->get_records_select('local_annotator_items',
-            "cmid = :cmid AND status = 0 AND visibility IN ('prompt', 'shared')",
-            ['cmid' => $cmid], 'pagekey ASC, startoffset ASC', 'id, pagekey, pageurl, visibility, quoteexact, notebody, tag, color');
+    public static function candidates(context_module $context): array {
+        global $DB, $USER;
+        $policy = policy_resolver::resolve($context);
+        $items = $DB->get_records_select(
+            'local_annotator_items',
+            "contextid = :contextid AND status = 0 AND visibility IN ('prompt', 'shared')",
+            ['contextid' => $context->id],
+            'pagekey ASC, startoffset ASC, id ASC'
+        );
+        return array_filter($items, static fn($i) => annotation_manager::can_view($policy, $context, $i, (int)$USER->id));
     }
 
     /**
@@ -65,10 +71,14 @@ final class tour_manager {
         $courseid = (int)$context->get_course_context()->instanceid;
         $steps = array_values(array_filter((array)$data->steps, static fn($s) => !empty($s['itemid'])));
         if (count($steps) < self::MIN_STEPS || count($steps) > self::MAX_STEPS) {
-            throw new \moodle_exception('errortoursteps', 'local_annotator', '',
-                (object)['min' => self::MIN_STEPS, 'max' => self::MAX_STEPS]);
+            throw new \moodle_exception(
+                'errortoursteps',
+                'local_annotator',
+                '',
+                (object)['min' => self::MIN_STEPS, 'max' => self::MAX_STEPS]
+            );
         }
-        $allowed = self::candidates($cmid);
+        $allowed = self::candidates($context);
         foreach ($steps as $step) {
             if (!isset($allowed[(int)$step['itemid']])) {
                 throw new \moodle_exception('errornopermission', 'local_annotator');
@@ -114,28 +124,35 @@ final class tour_manager {
     /**
      * Active tours of an activity with their stops, for the reading view.
      *
-     * Stops pointing to items that were hidden or deleted later are skipped.
+     * Stops pointing to items the user cannot see, or that were hidden or deleted later, are skipped.
      *
-     * @param int $cmid
+     * @param effective_policy $policy Policy of the user in the activity.
+     * @param \context $context
+     * @param int $userid
      * @return array[]
      */
-    public static function active_tours(int $cmid): array {
+    public static function active_tours(effective_policy $policy, \context $context, int $userid): array {
         global $DB;
+        $cmid = $policy->cmid;
         $tours = $DB->get_records('local_annotator_tours', ['cmid' => $cmid, 'active' => 1], 'id ASC');
         if (!$tours) {
             return [];
         }
         [$insql, $params] = $DB->get_in_or_equal(array_keys($tours), SQL_PARAMS_NAMED);
         $steps = $DB->get_recordset_sql(
-            "SELECT s.id, s.tourid, s.itemid, s.sortorder, s.hint, i.pagekey, i.pageurl, i.quoteexact
+            "SELECT s.id AS stepid, s.tourid, s.itemid, s.sortorder, s.hint, i.pagekey, i.pageurl, i.quoteexact,
+                    i.userid, i.groupid, i.visibility, i.status
                FROM {local_annotator_toursteps} s
-               JOIN {local_annotator_items} i ON i.id = s.itemid AND i.status = 0
+               JOIN {local_annotator_items} i ON i.id = s.itemid AND i.status = 0 AND i.visibility IN ('prompt', 'shared')
               WHERE s.tourid $insql
            ORDER BY s.tourid, s.sortorder",
             $params
         );
         $bytour = [];
         foreach ($steps as $s) {
+            if (!annotation_manager::can_view($policy, $context, $s, $userid)) {
+                continue;
+            }
             $bytour[$s->tourid][] = [
                 'itemid' => (int)$s->itemid,
                 'pagekey' => $s->pagekey,

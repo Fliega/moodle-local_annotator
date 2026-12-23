@@ -35,7 +35,6 @@ require_once($CFG->libdir . '/formslib.php');
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class tour extends \moodleform {
-
     /**
      * Form definition.
      */
@@ -53,8 +52,13 @@ class tour extends \moodleform {
         $mform->addRule('name', null, 'required', null, 'client');
         $mform->addRule('name', get_string('maximumchars', '', 255), 'maxlength', 255, 'client');
 
-        $mform->addElement('editor', 'intro_editor', get_string('tourintro', 'local_annotator'), ['rows' => 3],
-            ['maxfiles' => 0, 'noclean' => false]);
+        $mform->addElement(
+            'editor',
+            'intro_editor',
+            get_string('tourintro', 'local_annotator'),
+            ['rows' => 3],
+            ['maxfiles' => 0, 'noclean' => false]
+        );
         $mform->setType('intro_editor', PARAM_RAW);
 
         $mform->addElement('advcheckbox', 'active', get_string('touractive', 'local_annotator'));
@@ -62,8 +66,11 @@ class tour extends \moodleform {
 
         $mform->addElement('header', 'stepshdr', get_string('toursteps', 'local_annotator'));
         $mform->setExpanded('stepshdr');
-        $mform->addElement('static', 'stepsinfo', '', get_string('toursteps_desc', 'local_annotator',
-            (object)['min' => tour_manager::MIN_STEPS, 'max' => tour_manager::MAX_STEPS]));
+        $mform->addElement('static', 'stepsinfo', '', get_string(
+            'toursteps_desc',
+            'local_annotator',
+            (object)['min' => tour_manager::MIN_STEPS, 'max' => tour_manager::MAX_STEPS]
+        ));
 
         if (!$candidates) {
             $mform->addElement('static', 'nocandidates', '', get_string('nocandidates', 'local_annotator'));
@@ -71,11 +78,22 @@ class tour extends \moodleform {
         foreach ($candidates as $item) {
             $group = [];
             $group[] = $mform->createElement('advcheckbox', 'include', '', get_string('include', 'local_annotator'));
-            $group[] = $mform->createElement('text', 'order', get_string('order', 'local_annotator'),
-                ['size' => 3, 'aria-label' => get_string('order', 'local_annotator')]);
-            $group[] = $mform->createElement('text', 'hint', get_string('hint', 'local_annotator'),
+            $group[] = $mform->createElement(
+                'text',
+                'order',
+                get_string('order', 'local_annotator'),
+                ['size' => 3, 'aria-label' => get_string('order', 'local_annotator')]
+            );
+            $group[] = $mform->createElement(
+                'text',
+                'hint',
+                get_string('hint', 'local_annotator'),
                 ['size' => 40, 'placeholder' => get_string('hintplaceholder', 'local_annotator'),
-                'aria-label' => get_string('hint', 'local_annotator')]);
+                'aria-label' => get_string(
+                    'hint',
+                    'local_annotator'
+                )]
+            );
             $label = ($item->visibility === 'prompt' ? '[' . get_string('teacherprompt', 'local_annotator') . '] ' : '')
                 . '“' . s(shorten_text($item->quoteexact, 120)) . '”';
             $mform->addGroup($group, 'step_' . $item->id, $label, ' ', true);
@@ -101,8 +119,11 @@ class tour extends \moodleform {
             }
         }
         if ($count < tour_manager::MIN_STEPS || $count > tour_manager::MAX_STEPS) {
-            $errors['name'] = get_string('errortoursteps', 'local_annotator',
-                (object)['min' => tour_manager::MIN_STEPS, 'max' => tour_manager::MAX_STEPS]);
+            $errors['name'] = get_string(
+                'errortoursteps',
+                'local_annotator',
+                (object)['min' => tour_manager::MIN_STEPS, 'max' => tour_manager::MAX_STEPS]
+            );
         }
         return $errors;
     }

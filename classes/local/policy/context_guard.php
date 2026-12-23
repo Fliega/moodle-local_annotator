@@ -37,7 +37,6 @@ use moodle_page;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class context_guard {
-
     /** @var string[] Modules that are rejected unconditionally. */
     public const HARD_BLOCKED_MODULES = ['quiz', 'qbank', 'adaptivequiz', 'offlinequiz', 'studentquiz'];
 
@@ -120,7 +119,9 @@ final class context_guard {
         } else if (isset(self::PAGETYPES[$pagetype])) {
             $modname = self::PAGETYPES[$pagetype];
             // The page type must match the module the page actually belongs to.
-            if (empty($page->cm) || $page->cm->modname !== $modname) {
+            // The page object has no __isset(), so empty($page->cm) would always be true.
+            $cm = $page->cm;
+            if (!$cm || $cm->modname !== $modname) {
                 return null;
             }
         } else {

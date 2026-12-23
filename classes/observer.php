@@ -30,7 +30,6 @@ use local_annotator\local\collaboration\annotation_manager;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class observer {
-
     /**
      * A course module was deleted.
      *
@@ -86,7 +85,10 @@ class observer {
     }
 
     /**
-     * A group was deleted. Its notes stay, but become course wide (group 0) so they are not orphaned.
+     * A group was deleted. Its notes stay without a group (0).
+     *
+     * With separate groups such notes are only shown to people who share a group with the
+     * author, see group_scope.
      *
      * @param \core\event\group_deleted $event
      */

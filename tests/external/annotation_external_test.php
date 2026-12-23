@@ -41,7 +41,6 @@ require_once($CFG->dirroot . '/webservice/tests/helpers.php');
  * @covers     \local_annotator\local\collaboration\thread_manager
  */
 final class annotation_external_test extends \externallib_advanced_testcase {
-
     /** @var \stdClass */
     protected \stdClass $course;
     /** @var \context_module */
@@ -82,9 +81,18 @@ final class annotation_external_test extends \externallib_advanced_testcase {
      */
     protected function create(string $visibility, string $note = '', array $extra = []): array {
         policy_resolver::reset_memo();
-        $result = create_annotation::execute($this->context->id, 'main', '/mod/page/view.php?id=1', $visibility,
-            $extra['color'] ?? 'yellow', $extra['tag'] ?? '', '', $note, $extra['blindfirst'] ?? false,
-            ['exact' => 'Working memory', 'prefix' => '', 'suffix' => '', 'start' => 0, 'end' => 14, 'blockkey' => '0']);
+        $result = create_annotation::execute(
+            $this->context->id,
+            'main',
+            '/mod/page/view.php?id=1',
+            $visibility,
+            $extra['color'] ?? 'yellow',
+            $extra['tag'] ?? '',
+            '',
+            $note,
+            $extra['blindfirst'] ?? false,
+            ['exact' => 'Working memory', 'prefix' => '', 'suffix' => '', 'start' => 0, 'end' => 14, 'blockkey' => '0']
+        );
         return external_api::clean_returnvalue(create_annotation::execute_returns(), $result);
     }
 
@@ -150,8 +158,10 @@ final class annotation_external_test extends \externallib_advanced_testcase {
      */
     public function test_premoderation(): void {
         $this->setAdminUser();
-        policy_resolver::save(\context_course::instance($this->course->id),
-            (object)['mode' => policy_resolver::MODE_COLLAB, 'premoderation' => 1]);
+        policy_resolver::save(
+            \context_course::instance($this->course->id),
+            (object)['mode' => policy_resolver::MODE_COLLAB, 'premoderation' => 1]
+        );
         $this->setUser($this->s1);
         $item = $this->create('shared', 'Needs approval');
         $this->assertSame(1, $item['status']);
@@ -166,8 +176,10 @@ final class annotation_external_test extends \externallib_advanced_testcase {
      */
     public function test_blind_first_page(): void {
         $this->setAdminUser();
-        policy_resolver::save(\context_course::instance($this->course->id),
-            (object)['mode' => policy_resolver::MODE_COLLAB, 'blindfirst' => 1]);
+        policy_resolver::save(
+            \context_course::instance($this->course->id),
+            (object)['mode' => policy_resolver::MODE_COLLAB, 'blindfirst' => 1]
+        );
         $this->setUser($this->s1);
         $this->create('shared', 'First idea');
         $this->setUser($this->s2);
@@ -253,11 +265,14 @@ final class annotation_external_test extends \externallib_advanced_testcase {
      */
     public function test_partial_update_via_call_external_function(): void {
         $this->setUser($this->s1);
+        $_POST['sesskey'] = sesskey();
         $item = $this->create('personal', 'first');
         policy_resolver::reset_memo();
 
-        $result = external_api::call_external_function('local_annotator_update_annotation',
-            ['id' => $item['id'], 'note' => 'what is this even about?!', 'labels' => '#midterm']);
+        $result = external_api::call_external_function(
+            'local_annotator_update_annotation',
+            ['id' => $item['id'], 'note' => 'what is this even about?!', 'labels' => '#midterm']
+        );
         $this->assertFalse($result['error'], json_encode($result['exception'] ?? ''));
         $this->assertSame('what is this even about?!', $result['data']['note']);
         $this->assertSame('midterm', $result['data']['labels']);
@@ -265,8 +280,10 @@ final class annotation_external_test extends \externallib_advanced_testcase {
         $this->assertSame('personal', $result['data']['visibility']);
 
         policy_resolver::reset_memo();
-        $result = external_api::call_external_function('local_annotator_update_annotation',
-            ['id' => $item['id'], 'visibility' => 'shared']);
+        $result = external_api::call_external_function(
+            'local_annotator_update_annotation',
+            ['id' => $item['id'], 'visibility' => 'shared']
+        );
         $this->assertFalse($result['error'], json_encode($result['exception'] ?? ''));
         $this->assertSame('shared', $result['data']['visibility']);
         $this->assertSame('yellow', $result['data']['color']);

@@ -29,7 +29,6 @@ use local_annotator\local\policy\policy_resolver;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class hook_callbacks {
-
     /** @var string[] Layouts where the reading layer never appears. "secure" is used by Safe Exam Browser setups. */
     private const SKIPPED_LAYOUTS = ['embedded', 'popup', 'print', 'secure', 'maintenance', 'redirect', 'frametop', 'login'];
 

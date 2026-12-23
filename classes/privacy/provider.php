@@ -43,7 +43,6 @@ class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
     \core_privacy\local\request\plugin\provider {
-
     /**
      * Describes stored personal data.
      *
@@ -118,6 +117,11 @@ class provider implements
             SELECT ctx.id FROM {context} ctx
               JOIN {local_annotator_boardcols} b ON b.courseid = ctx.instanceid AND ctx.contextlevel = :level
              WHERE b.usermodified = :u", ['level' => CONTEXT_COURSE, 'u' => $userid]);
+        $list->add_from_sql("
+            SELECT ctx.id FROM {context} ctx
+              JOIN {local_annotator_boardcols} b ON b.courseid = ctx.instanceid AND ctx.contextlevel = :level
+              JOIN {local_annotator_boardcards} c ON c.columnid = b.id
+             WHERE c.usermodified = :u", ['level' => CONTEXT_COURSE, 'u' => $userid]);
         return $list;
     }
 
@@ -135,11 +139,23 @@ class provider implements
         $userlist->add_from_sql('userid', 'SELECT x.userid FROM {local_annotator_reactions} x
             JOIN {local_annotator_items} i ON i.id = x.itemid WHERE i.contextid = :ctx', $params);
         $userlist->add_from_sql('userid', 'SELECT userid FROM {local_annotator_tours} WHERE contextid = :ctx', $params);
-        $userlist->add_from_sql('usermodified', 'SELECT usermodified FROM {local_annotator_policy} WHERE contextid = :ctx',
-            $params);
+        $userlist->add_from_sql(
+            'usermodified',
+            'SELECT usermodified FROM {local_annotator_policy} WHERE contextid = :ctx',
+            $params
+        );
         if ($context->contextlevel == CONTEXT_COURSE) {
-            $userlist->add_from_sql('usermodified', 'SELECT usermodified FROM {local_annotator_boardcols} WHERE courseid = :c',
-                ['c' => $context->instanceid]);
+            $userlist->add_from_sql(
+                'usermodified',
+                'SELECT usermodified FROM {local_annotator_boardcols} WHERE courseid = :c',
+                ['c' => $context->instanceid]
+            );
+            $userlist->add_from_sql(
+                'usermodified',
+                'SELECT c.usermodified FROM {local_annotator_boardcards} c
+                JOIN {local_annotator_boardcols} b ON b.id = c.columnid WHERE b.courseid = :c',
+                ['c' => $context->instanceid]
+            );
         }
     }
 
@@ -154,8 +170,11 @@ class provider implements
         foreach ($contextlist->get_contexts() as $context) {
             $subcontext = [get_string('pluginname', 'local_annotator')];
 
-            $items = $DB->get_records('local_annotator_items', ['contextid' => $context->id, 'userid' => $userid],
-                'timecreated ASC');
+            $items = $DB->get_records(
+                'local_annotator_items',
+                ['contextid' => $context->id, 'userid' => $userid],
+                'timecreated ASC'
+            );
             if ($items) {
                 $data = [];
                 foreach ($items as $item) {
@@ -170,8 +189,10 @@ class provider implements
                         'timemodified' => transform::datetime($item->timemodified),
                     ];
                 }
-                writer::with_context($context)->export_data(array_merge($subcontext,
-                    [get_string('privacy:annotations', 'local_annotator')]), (object)['annotations' => $data]);
+                writer::with_context($context)->export_data(array_merge(
+                    $subcontext,
+                    [get_string('privacy:annotations', 'local_annotator')]
+                ), (object)['annotations' => $data]);
             }
 
             $replies = $DB->get_records_sql('SELECT r.*, i.quoteexact FROM {local_annotator_replies} r
@@ -183,8 +204,10 @@ class provider implements
                     'reply' => $r->body,
                     'timecreated' => transform::datetime($r->timecreated),
                 ], array_values($replies));
-                writer::with_context($context)->export_data(array_merge($subcontext,
-                    [get_string('privacy:replies', 'local_annotator')]), (object)['replies' => $data]);
+                writer::with_context($context)->export_data(array_merge(
+                    $subcontext,
+                    [get_string('privacy:replies', 'local_annotator')]
+                ), (object)['replies' => $data]);
             }
 
             $reactions = $DB->get_records_sql('SELECT x.*, i.quoteexact FROM {local_annotator_reactions} x
@@ -196,8 +219,10 @@ class provider implements
                     'on' => $x->quoteexact,
                     'timecreated' => transform::datetime($x->timecreated),
                 ], array_values($reactions));
-                writer::with_context($context)->export_data(array_merge($subcontext,
-                    [get_string('privacy:reactions', 'local_annotator')]), (object)['reactions' => $data]);
+                writer::with_context($context)->export_data(array_merge(
+                    $subcontext,
+                    [get_string('privacy:reactions', 'local_annotator')]
+                ), (object)['reactions' => $data]);
             }
 
             $tours = $DB->get_records('local_annotator_tours', ['contextid' => $context->id, 'userid' => $userid]);
@@ -206,8 +231,10 @@ class provider implements
                     'name' => $t->name,
                     'timecreated' => transform::datetime($t->timecreated),
                 ], array_values($tours));
-                writer::with_context($context)->export_data(array_merge($subcontext,
-                    [get_string('privacy:tours', 'local_annotator')]), (object)['tours' => $data]);
+                writer::with_context($context)->export_data(array_merge(
+                    $subcontext,
+                    [get_string('privacy:tours', 'local_annotator')]
+                ), (object)['tours' => $data]);
             }
         }
     }
@@ -225,6 +252,13 @@ class provider implements
         $DB->set_field('local_annotator_policy', 'usermodified', 0, ['contextid' => $context->id]);
         if ($context->contextlevel == CONTEXT_COURSE) {
             $DB->set_field('local_annotator_boardcols', 'usermodified', 0, ['courseid' => $context->instanceid]);
+            $DB->set_field_select(
+                'local_annotator_boardcards',
+                'usermodified',
+                0,
+                'columnid IN (SELECT id FROM {local_annotator_boardcols} WHERE courseid = :course)',
+                ['course' => $context->instanceid]
+            );
         }
     }
 
@@ -277,11 +311,20 @@ class provider implements
         $DB->set_field_select('local_annotator_tours', 'userid', 0, "contextid = :ctx AND userid $usql", $params);
         $DB->set_field_select('local_annotator_policy', 'usermodified', 0, "contextid = :ctx AND usermodified $usql", $params);
         if ($context->contextlevel == CONTEXT_COURSE) {
-            $DB->set_field_select('local_annotator_boardcols', 'usermodified', 0,
-                "courseid = :course AND usermodified $usql", $uparams + ['course' => $context->instanceid]);
-            $DB->set_field_select('local_annotator_boardcards', 'usermodified', 0,
+            $DB->set_field_select(
+                'local_annotator_boardcols',
+                'usermodified',
+                0,
+                "courseid = :course AND usermodified $usql",
+                $uparams + ['course' => $context->instanceid]
+            );
+            $DB->set_field_select(
+                'local_annotator_boardcards',
+                'usermodified',
+                0,
                 "usermodified $usql AND columnid IN (SELECT id FROM {local_annotator_boardcols} WHERE courseid = :course)",
-                $uparams + ['course' => $context->instanceid]);
+                $uparams + ['course' => $context->instanceid]
+            );
         }
     }
 }

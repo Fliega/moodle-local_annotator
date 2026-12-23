@@ -18,6 +18,9 @@ namespace local_annotator\local\collaboration;
 
 use cache;
 use context;
+use local_annotator\local\policy\group_scope;
+use local_annotator\local\policy\page_access;
+use local_annotator\local\policy\policy_resolver;
 
 /**
  * Builds the anonymous engagement and confusion aggregates for the heatmap lens.
@@ -28,7 +31,9 @@ use context;
  *
  * Privacy: the heatmap shows counts, never names or note text. Blocks with fewer distinct
  * users than the admin threshold are left out, so a teacher cannot work out who a single
- * highlight belongs to. Personal highlights are only counted when the admin allows it.
+ * highlight belongs to. The page totals follow the same threshold. Personal highlights are
+ * only counted when the admin allows it. Teachers limited to their own groups only get
+ * figures about members of these groups.
  *
  * Performance: one grouped query per page and group, cached for two minutes. The
  * (contextid, blockkey) index keeps the query fast on large tables.
@@ -39,19 +44,22 @@ use context;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class heatmap_analyzer {
-
     /**
      * Returns the aggregates for one page.
      *
      * @param context $context
      * @param string $pagekey
-     * @param int $groupid 0 for all groups.
+     * @param int[]|null $groupids Count members of these groups only, null for all users.
      * @return array{blocks: array, totals: array}
      */
-    public static function for_page(context $context, string $pagekey, int $groupid = 0): array {
+    public static function for_page(context $context, string $pagekey, ?array $groupids = null): array {
         global $DB;
         $cache = cache::make('local_annotator', 'heatmap');
-        $key = $context->id . '_' . sha1($pagekey) . '_' . $groupid;
+        $key = $context->id . '_' . sha1($pagekey) . '_0';
+        if ($groupids !== null) {
+            sort($groupids);
+            $key = $context->id . '_' . sha1($pagekey) . '_' . sha1(implode(',', $groupids));
+        }
         $cached = $cache->get($key);
         if ($cached !== false) {
             return $cached;
@@ -62,16 +70,8 @@ final class heatmap_analyzer {
 
         $params = ['contextid' => $context->id, 'pagekey' => $pagekey];
         $vis = $includepersonal ? "i.visibility IN ('personal', 'shared')" : "i.visibility = 'shared'";
-        $groupsql = '';
-        if ($groupid > 0) {
-            $members = groups_get_members($groupid, 'u.id');
-            if (!$members) {
-                return ['blocks' => [], 'totals' => self::empty_totals()];
-            }
-            [$insql, $gparams] = $DB->get_in_or_equal(array_keys($members), SQL_PARAMS_NAMED, 'mem');
-            $groupsql = " AND i.userid $insql";
-            $params += $gparams;
-        }
+        [$groupsql, $gparams] = self::member_sql($groupids, 'i.userid');
+        $params += $gparams;
 
         $sql = "SELECT i.blockkey,
                        COUNT(1) AS highlights,
@@ -120,15 +120,15 @@ final class heatmap_analyzer {
               WHERE i.contextid = :contextid AND i.pagekey = :pagekey AND i.status = 0 AND $vis $groupsql",
             $params
         );
-        $result = [
-            'blocks' => $blocks,
-            'totals' => [
-                'annotators' => (int)($totals->annotators ?? 0),
+        $result = ['blocks' => $blocks, 'totals' => self::empty_totals($threshold)];
+        if ((int)($totals->annotators ?? 0) >= $threshold) {
+            $result['totals'] = [
+                'annotators' => (int)$totals->annotators,
                 'confused' => (int)($totals->confused ?? 0),
                 'unanswered' => (int)($totals->unanswered ?? 0),
                 'threshold' => $threshold,
-            ],
-        ];
+            ];
+        }
         $cache->set($key, $result);
         return $result;
     }
@@ -136,25 +136,70 @@ final class heatmap_analyzer {
     /**
      * Course wide hotspots for the workshop dashboard, across all pages and activities.
      *
+     * Only activities and pages the user may open and whose heatmap they may view are used.
+     *
      * @param int $courseid
+     * @param int $userid
      * @param int $limit
-     * @return array[] Rows with contextid, pagekey, blockkey, confused, users, sampleid.
+     * @return \stdClass[] Rows with contextid, pagekey, blockkey, confused, users, sampleid.
      */
-    public static function course_hotspots(int $courseid, int $limit = 8): array {
+    public static function course_hotspots(int $courseid, int $userid, int $limit = 8): array {
         global $DB;
+        // Activities can differ in group mode, so contexts are queried together per set of readable groups.
+        $cms = get_fast_modinfo($courseid, $userid)->get_cms();
+        $sets = [];
+        $contexts = [];
+        $records = $DB->get_records_sql(
+            'SELECT DISTINCT contextid, cmid FROM {local_annotator_items} WHERE courseid = ?',
+            [$courseid]
+        );
+        foreach ($records as $record) {
+            $context = context::instance_by_id($record->contextid, IGNORE_MISSING);
+            if (!$context || ($record->cmid && (!isset($cms[$record->cmid]) || !$cms[$record->cmid]->uservisible))) {
+                continue;
+            }
+            $policy = policy_resolver::resolve($context, $userid);
+            if (!$policy->can_view_heatmap()) {
+                continue;
+            }
+            $groups = group_scope::own_groups($policy, $context, $userid);
+            $key = $groups === null ? 'all' : implode(',', $groups);
+            $sets[$key]['groups'] = $groups;
+            $sets[$key]['contexts'][] = (int)$context->id;
+            $contexts[$context->id] = $context;
+        }
+
         $threshold = max(1, (int)(get_config('local_annotator', 'heatmapthreshold') ?: 3));
         $vis = get_config('local_annotator', 'heatmappersonal')
             ? "visibility IN ('personal', 'shared')" : "visibility = 'shared'";
-        $sql = "SELECT MIN(id) AS sampleid, contextid, cmid, pagekey, blockkey,
-                       COUNT(DISTINCT userid) AS users,
-                       SUM(CASE WHEN tag IN ('confused', 'question') OR color = 'pink' THEN 1 ELSE 0 END) AS confused
-                  FROM {local_annotator_items}
-                 WHERE courseid = :courseid AND status = 0 AND blockkey <> '' AND $vis
-              GROUP BY contextid, cmid, pagekey, blockkey
-                HAVING COUNT(DISTINCT userid) >= :threshold
-                   AND SUM(CASE WHEN tag IN ('confused', 'question') OR color = 'pink' THEN 1 ELSE 0 END) > 0
-              ORDER BY confused DESC, users DESC";
-        return array_values($DB->get_records_sql($sql, ['courseid' => $courseid, 'threshold' => $threshold], 0, $limit));
+        $spots = [];
+        foreach ($sets as $set) {
+            [$ctxsql, $params] = $DB->get_in_or_equal($set['contexts'], SQL_PARAMS_NAMED, 'ctx');
+            [$groupsql, $gparams] = self::member_sql($set['groups'], 'userid');
+            $sql = "SELECT MIN(id) AS sampleid, contextid, cmid, pagekey, blockkey,
+                           COUNT(DISTINCT userid) AS users,
+                           SUM(CASE WHEN tag IN ('confused', 'question') OR color = 'pink' THEN 1 ELSE 0 END) AS confused
+                      FROM {local_annotator_items}
+                     WHERE contextid $ctxsql AND status = 0 AND blockkey <> '' AND $vis $groupsql
+                  GROUP BY contextid, cmid, pagekey, blockkey
+                    HAVING COUNT(DISTINCT userid) >= :threshold
+                       AND SUM(CASE WHEN tag IN ('confused', 'question') OR color = 'pink' THEN 1 ELSE 0 END) > 0
+                  ORDER BY confused DESC, users DESC, sampleid ASC";
+            $found = 0;
+            $rows = $DB->get_recordset_sql($sql, $params + $gparams + ['threshold' => $threshold]);
+            foreach ($rows as $row) {
+                if (!page_access::can_read($contexts[$row->contextid], $row->pagekey, $userid)) {
+                    continue;
+                }
+                $spots[] = $row;
+                if (++$found >= $limit) {
+                    break;
+                }
+            }
+            $rows->close();
+        }
+        usort($spots, static fn($a, $b) => [$b->confused, $b->users, $a->sampleid] <=> [$a->confused, $a->users, $b->sampleid]);
+        return array_slice($spots, 0, $limit);
     }
 
     /**
@@ -168,11 +213,28 @@ final class heatmap_analyzer {
     }
 
     /**
-     * Totals for an empty heatmap.
+     * Condition that limits a query to members of some groups.
      *
+     * @param int[]|null $groupids Null for no limit, an empty list matches nobody.
+     * @param string $field User id column.
+     * @return array{0: string, 1: array} SQL starting with AND, or an empty string, and its parameters.
+     */
+    private static function member_sql(?array $groupids, string $field): array {
+        global $DB;
+        if ($groupids === null) {
+            return ['', []];
+        }
+        [$insql, $params] = $DB->get_in_or_equal($groupids, SQL_PARAMS_NAMED, 'grp', true, 0);
+        return [" AND $field IN (SELECT gm.userid FROM {groups_members} gm WHERE gm.groupid $insql)", $params];
+    }
+
+    /**
+     * Totals for an empty heatmap, or one with too few users to stay anonymous.
+     *
+     * @param int $threshold
      * @return array
      */
-    private static function empty_totals(): array {
-        return ['annotators' => 0, 'confused' => 0, 'unanswered' => 0, 'threshold' => 0];
+    private static function empty_totals(int $threshold): array {
+        return ['annotators' => 0, 'confused' => 0, 'unanswered' => 0, 'threshold' => $threshold];
     }
 }

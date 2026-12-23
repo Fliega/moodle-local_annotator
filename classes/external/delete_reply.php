@@ -31,7 +31,6 @@ use local_annotator\local\external_helper;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class delete_reply extends external_api {
-
     /**
      * Parameters.
      *
@@ -53,8 +52,8 @@ class delete_reply extends external_api {
         global $DB;
         $params = self::validate_parameters(self::execute_parameters(), ['id' => $id]);
         $reply = $DB->get_record('local_annotator_replies', ['id' => $params['id']], '*', MUST_EXIST);
-        [, , $policy] = external_helper::prepare_item((int)$reply->itemid);
-        \local_annotator\local\collaboration\thread_manager::delete_reply($policy, $reply);
+        [, $context, $policy] = external_helper::prepare_item((int)$reply->itemid);
+        \local_annotator\local\collaboration\thread_manager::delete_reply($policy, $context, $reply);
         return ['success' => true];
     }
 

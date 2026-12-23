@@ -30,7 +30,6 @@ use core_external\external_value;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class board_column extends external_api {
-
     /**
      * Parameters.
      *
@@ -56,10 +55,17 @@ class board_column extends external_api {
      * @param int $position
      * @return array
      */
-    public static function execute(int $courseid, string $action, int $columnid = 0, string $name = '',
-            int $position = 0): array {
-        $params = self::validate_parameters(self::execute_parameters(),
-            compact('courseid', 'action', 'columnid', 'name', 'position'));
+    public static function execute(
+        int $courseid,
+        string $action,
+        int $columnid = 0,
+        string $name = '',
+        int $position = 0
+    ): array {
+        $params = self::validate_parameters(
+            self::execute_parameters(),
+            compact('courseid', 'action', 'columnid', 'name', 'position')
+        );
         $context = \context_course::instance($params['courseid']);
         self::validate_context($context);
         require_capability('local/annotator:createprompts', $context);
@@ -67,8 +73,13 @@ class board_column extends external_api {
         if (!$policy->is_collaborative()) {
             throw new \moodle_exception('errornotavailable', 'local_annotator');
         }
-        $id = \local_annotator\local\collaboration\board_manager::column($params['courseid'], $params['action'],
-            $params['columnid'], $params['name'], $params['position']);
+        $id = \local_annotator\local\collaboration\board_manager::column(
+            $params['courseid'],
+            $params['action'],
+            $params['columnid'],
+            $params['name'],
+            $params['position']
+        );
         return ['id' => $id];
     }
 

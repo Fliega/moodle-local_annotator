@@ -32,7 +32,6 @@ use local_annotator\local\external_helper;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class get_heatmap extends external_api {
-
     /**
      * Parameters.
      *
@@ -42,7 +41,7 @@ class get_heatmap extends external_api {
         return new external_function_parameters([
             'contextid' => new external_value(PARAM_INT, 'Context id'),
             'pagekey' => new external_value(PARAM_TEXT, 'Sub page key'),
-            'groupid' => new external_value(PARAM_INT, 'Group filter, 0 for all', VALUE_DEFAULT, 0),
+            'groupid' => new external_value(PARAM_INT, 'Group filter, 0 for all groups the user may see', VALUE_DEFAULT, 0),
         ]);
     }
 
@@ -63,21 +62,24 @@ class get_heatmap extends external_api {
         }
         // Teachers limited to their own groups only see their own groups.
         $groups = [];
-        $allowed = \local_annotator\local\policy\group_scope::readable_groups($policy, $context, (int)$USER->id);
+        $allowed = \local_annotator\local\policy\group_scope::own_groups($policy, $context, (int)$USER->id);
         foreach (groups_get_all_groups($policy->courseid, 0, 0, 'g.id, g.name') as $g) {
             if ($allowed === null || in_array((int)$g->id, $allowed, true)) {
                 $groups[] = ['id' => (int)$g->id, 'name' => format_string($g->name, true, ['context' => $context])];
             }
         }
         $groupid = $params['groupid'];
-        if ($allowed !== null && !in_array($groupid, $allowed, true)) {
-            $groupid = $groups ? $groups[0]['id'] : -1;
+        if (!in_array($groupid, array_column($groups, 'id'), true)) {
+            $groupid = 0;
         }
-        $data = $groupid < 0 ? ['blocks' => [], 'totals' => ['annotators' => 0, 'confused' => 0, 'unanswered' => 0,
-            'threshold' => 0]] : \local_annotator\local\collaboration\heatmap_analyzer::for_page($context,
-            $params['pagekey'], $groupid);
+        // Without a selected group the figures cover everyone the teacher is responsible for.
+        $data = \local_annotator\local\collaboration\heatmap_analyzer::for_page(
+            $context,
+            $params['pagekey'],
+            $groupid ? [$groupid] : $allowed
+        );
         $data['groups'] = $groups;
-        $data['groupid'] = max(0, $groupid);
+        $data['groupid'] = $groupid;
         return $data;
     }
 

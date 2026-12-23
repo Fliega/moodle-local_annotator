@@ -31,7 +31,6 @@ use local_annotator\local\external_helper;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class moderate extends external_api {
-
     /**
      * Parameters.
      *
@@ -55,15 +54,21 @@ class moderate extends external_api {
      */
     public static function execute(int $itemid, string $action, int $replyid = 0): array {
         global $DB;
-        $params = self::validate_parameters(self::execute_parameters(),
-            ['itemid' => $itemid, 'action' => $action, 'replyid' => $replyid]);
+        $params = self::validate_parameters(
+            self::execute_parameters(),
+            ['itemid' => $itemid, 'action' => $action, 'replyid' => $replyid]
+        );
         [$item, $context, $policy] = external_helper::prepare_item($params['itemid']);
         require_capability('local/annotator:moderate', $context);
         $manager = \local_annotator\local\collaboration\moderation_manager::class;
         if ($params['replyid']) {
-            $reply = $DB->get_record('local_annotator_replies', ['id' => $params['replyid'], 'itemid' => $item->id], '*',
-                MUST_EXIST);
-            $manager::apply_reply($policy, $reply, $params['action']);
+            $reply = $DB->get_record(
+                'local_annotator_replies',
+                ['id' => $params['replyid'], 'itemid' => $item->id],
+                '*',
+                MUST_EXIST
+            );
+            $manager::apply_reply($policy, $context, $reply, $params['action']);
         } else {
             $manager::apply($policy, $context, $item, $params['action']);
         }

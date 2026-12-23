@@ -29,7 +29,6 @@ use local_annotator\local\anchoring\anchor_validator;
  * @covers     \local_annotator\local\anchoring\anchor_validator
  */
 final class anchor_validator_test extends \advanced_testcase {
-
     /**
      * A normal anchor passes and keeps markup as plain text.
      */
@@ -45,7 +44,7 @@ final class anchor_validator_test extends \advanced_testcase {
         ]);
         $this->assertSame('Working memory <b>holds</b> 4 to 7 items', $result['exact']);
         $this->assertSame(anchor_validator::CONTEXT_LENGTH, \core_text::strlen($result['prefix']));
-        $this->assertStringEndsWith('before', $result['prefix']);
+        $this->assertStringEndsWith('before ', $result['prefix']);
         $this->assertStringStartsWith(' after', $result['suffix']);
         $this->assertSame('0.3.1', $result['blockkey']);
     }

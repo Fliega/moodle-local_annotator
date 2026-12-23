@@ -32,7 +32,6 @@ use local_annotator\local\external_helper;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class get_page_annotations extends external_api {
-
     /**
      * Parameters.
      *
@@ -53,7 +52,7 @@ class get_page_annotations extends external_api {
      * @return array
      */
     public static function execute(int $contextid, string $pagekey): array {
-        global $USER, $DB;
+        global $USER;
         $params = self::validate_parameters(self::execute_parameters(), ['contextid' => $contextid, 'pagekey' => $pagekey]);
         [$context, $policy] = external_helper::prepare($params['contextid']);
         $manager = \local_annotator\local\collaboration\annotation_manager::class;
@@ -76,12 +75,14 @@ class get_page_annotations extends external_api {
         ], $manager::enabled_reactions());
 
         $tours = $policy->cmid && $policy->is_collaborative()
-            ? \local_annotator\local\collaboration\tour_manager::active_tours($policy->cmid) : [];
+            ? \local_annotator\local\collaboration\tour_manager::active_tours($policy, $context, (int)$USER->id) : [];
 
         $pending = 0;
         if ($policy->can_moderate()) {
-            $pending = $DB->count_records('local_annotator_items',
-                ['courseid' => $policy->courseid, 'status' => $manager::STATUS_PENDING]);
+            $pending = \local_annotator\local\collaboration\moderation_manager::pending_count(
+                $policy->courseid,
+                (int)$USER->id
+            );
         }
         $courseid = $policy->courseid;
         return [

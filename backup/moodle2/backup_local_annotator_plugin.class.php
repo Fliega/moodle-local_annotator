@@ -31,13 +31,10 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Defines the backup structure of local_annotator.
  */
 class backup_local_annotator_plugin extends backup_local_plugin {
-
     /** @var string[] Policy fields stored in the backup. */
     private const POLICY_FIELDS = ['mode', 'blindfirst', 'premoderation', 'crossgroup', 'boardopen', 'locked',
         'timestart', 'timeend', 'usermodified', 'timecreated', 'timemodified'];

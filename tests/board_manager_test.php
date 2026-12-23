@@ -32,7 +32,6 @@ use local_annotator\local\policy\policy_resolver;
  * @covers     \local_annotator\external\board_move_card
  */
 final class board_manager_test extends \advanced_testcase {
-
     /**
      * Moves cards through the AJAX path and reloads the board.
      */
@@ -53,6 +52,7 @@ final class board_manager_test extends \advanced_testcase {
         $c = $plugingen->create_item(['contextid' => $cmcontext->id, 'userid' => $teacher->id, 'visibility' => 'prompt']);
 
         $this->setUser($teacher);
+        $_POST['sesskey'] = sesskey();
         board_manager::ensure_default_columns($course->id);
         $coursecontext = \context_course::instance($course->id);
         $columns = board_manager::load(policy_resolver::resolve($coursecontext), $coursecontext, (int)$teacher->id)['columns'];
@@ -60,8 +60,10 @@ final class board_manager_test extends \advanced_testcase {
 
         foreach ([[$a->id, 0], [$b->id, 0], [$c->id, 1]] as [$itemid, $position]) {
             policy_resolver::reset_memo();
-            $result = external_api::call_external_function('local_annotator_board_move_card',
-                ['courseid' => $course->id, 'itemid' => $itemid, 'columnid' => $target, 'position' => $position]);
+            $result = external_api::call_external_function(
+                'local_annotator_board_move_card',
+                ['courseid' => $course->id, 'itemid' => $itemid, 'columnid' => $target, 'position' => $position]
+            );
             $this->assertFalse($result['error'], json_encode($result['exception'] ?? ''));
         }
 
@@ -73,8 +75,10 @@ final class board_manager_test extends \advanced_testcase {
 
         // Back to the inbox.
         policy_resolver::reset_memo();
-        external_api::call_external_function('local_annotator_board_move_card',
-            ['courseid' => $course->id, 'itemid' => $c->id, 'columnid' => 0, 'position' => 0]);
+        external_api::call_external_function(
+            'local_annotator_board_move_card',
+            ['courseid' => $course->id, 'itemid' => $c->id, 'columnid' => 0, 'position' => 0]
+        );
         policy_resolver::reset_memo();
         $board = board_manager::load(policy_resolver::resolve($coursecontext), $coursecontext, (int)$teacher->id);
         $this->assertSame([(int)$c->id], array_map(static fn($card) => (int)$card->id, $board['inbox']));

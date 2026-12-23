@@ -37,13 +37,13 @@ use stdClass;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class study_exporter {
-
     /**
      * Constructor.
      *
      * @param stdClass $course
      */
     public function __construct(
+        /** @var stdClass Course to export. */
         private readonly stdClass $course,
     ) {
     }
@@ -107,8 +107,11 @@ final class study_exporter {
         $pdf->SetFont('freesans', '', 10);
         $pdf->AddPage();
 
-        $html = '<h1 style="font-size:16pt">' . s(get_string('cornelltitle', 'local_annotator',
-            format_string($this->course->fullname))) . '</h1>';
+        $html = '<h1 style="font-size:16pt">' . s(get_string(
+            'cornelltitle',
+            'local_annotator',
+            format_string($this->course->fullname)
+        )) . '</h1>';
         foreach ($this->group_by_activity($items) as $group) {
             $html .= '<h2 style="font-size:12pt;color:#0f6cbf">' . s($group['name']) . '</h2>';
             $html .= '<table cellpadding="4" border="0.3" style="border-color:#cccccc"><tr style="background-color:#f2f2f2">'
@@ -170,7 +173,7 @@ final class study_exporter {
      * Heatmap CSV.
      *
      * @param array $blocks From heatmap_analyzer::for_page().
-     * @param array<int, string> $samples Sample quotes keyed by item id.
+     * @param string[] $samples Sample quotes keyed by item id.
      */
     public function heatmap(array $blocks, array $samples): void {
         $rows = [[
@@ -258,7 +261,7 @@ final class study_exporter {
         $writer = new \csv_export_writer();
         $writer->set_filename($this->filename($kind));
         foreach ($rows as $i => $row) {
-            $safe = array_map(static function($cell) use ($hasheader, $i) {
+            $safe = array_map(static function ($cell) use ($hasheader, $i) {
                 $cell = (string)$cell;
                 if (!($hasheader && $i === 0) && $cell !== '' && in_array($cell[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
                     $cell = "'" . $cell;
@@ -279,8 +282,15 @@ final class study_exporter {
      * @param string $content
      */
     private function send(string $suffix, string $mimetype, string $content): void {
-        send_file($content, $this->filename(pathinfo($suffix, PATHINFO_FILENAME)) . '.' . pathinfo($suffix, PATHINFO_EXTENSION),
-            0, 0, true, true, $mimetype);
+        send_file(
+            $content,
+            $this->filename(pathinfo($suffix, PATHINFO_FILENAME)) . '.' . pathinfo($suffix, PATHINFO_EXTENSION),
+            0,
+            0,
+            true,
+            true,
+            $mimetype
+        );
         exit;
     }
 }

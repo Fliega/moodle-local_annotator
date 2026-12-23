@@ -33,7 +33,6 @@ use local_annotator\local\collaboration\annotation_manager;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class retention_cleanup extends \core\task\scheduled_task {
-
     /** @var int Seconds the task may work per run. */
     private const TIME_BUDGET = 300;
 
@@ -81,7 +80,11 @@ class retention_cleanup extends \core\task\scheduled_task {
         $count = 0;
         while (time() < $deadline) {
             $ids = $DB->get_fieldset_sql(
-                "SELECT id FROM {local_annotator_items} WHERE $where AND timemodified < ?", [$cutoff], 0, 1000);
+                "SELECT id FROM {local_annotator_items} WHERE $where AND timemodified < ?",
+                [$cutoff],
+                0,
+                1000
+            );
             if (!$ids) {
                 break;
             }

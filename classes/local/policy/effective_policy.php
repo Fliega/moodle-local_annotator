@@ -29,7 +29,6 @@ namespace local_annotator\local\policy;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class effective_policy {
-
     /**
      * Constructor.
      *
@@ -46,22 +45,36 @@ final class effective_policy {
      * @param bool $expired The collaborative time window has closed.
      * @param int $timestart
      * @param int $timeend
-     * @param array<string, bool> $caps Capability flags of the user.
+     * @param bool[] $caps Capability flags of the user.
      */
     public function __construct(
+        /** @var string One of the MODE constants of the policy resolver. */
         public readonly string $mode,
+        /** @var int Context the policy was resolved for. */
         public readonly int $contextid,
+        /** @var int Course. */
         public readonly int $courseid,
+        /** @var int Course module, 0 on the course page. */
         public readonly int $cmid,
+        /** @var bool Classmates' notes stay hidden until the user shared one. */
         public readonly bool $blindfirst,
+        /** @var bool New shared notes wait for approval. */
         public readonly bool $premoderation,
+        /** @var bool Separate groups may see each other. */
         public readonly bool $crossgroup,
+        /** @var bool Students may arrange the synthesis board. */
         public readonly bool $boardopen,
+        /** @var bool A teacher froze the collaborative layer. */
         public readonly bool $locked,
+        /** @var bool The collaborative time window has not opened yet. */
         public readonly bool $notstarted,
+        /** @var bool The collaborative time window has closed. */
         public readonly bool $expired,
+        /** @var int Start of the collaborative time window. */
         public readonly int $timestart,
+        /** @var int End of the collaborative time window. */
         public readonly int $timeend,
+        /** @var bool[] Capability flags of the user. */
         private readonly array $caps,
     ) {
     }

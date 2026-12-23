@@ -27,7 +27,6 @@ use stdClass;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class study_query {
-
     /**
      * Constructor.
      *
@@ -37,9 +36,13 @@ final class study_query {
      * @param array $filters Keys: cmid, color, tag, q.
      */
     public function __construct(
+        /** @var int Course. */
         private readonly int $courseid,
+        /** @var int Reader. */
         private readonly int $userid,
+        /** @var string Own notes or the staff layer. */
         private readonly string $scope = 'mine',
+        /** @var array Active filters. */
         private readonly array $filters = [],
     ) {
     }
@@ -100,8 +103,15 @@ final class study_query {
     public function items(int $from = 0, int $limit = 0): array {
         global $DB;
         [$where, $params] = $this->where();
-        return $DB->get_records_select('local_annotator_items', $where, $params,
-            'cmid ASC, pagekey ASC, startoffset ASC, id ASC', '*', $from, $limit);
+        return $DB->get_records_select(
+            'local_annotator_items',
+            $where,
+            $params,
+            'cmid ASC, pagekey ASC, startoffset ASC, id ASC',
+            '*',
+            $from,
+            $limit
+        );
     }
 
     /**
@@ -113,8 +123,10 @@ final class study_query {
         global $DB;
         $clone = new self($this->courseid, $this->userid, $this->scope, array_diff_key($this->filters, ['color' => 1]));
         [$where, $params] = $clone->where();
-        return $DB->get_records_sql_menu("SELECT color, COUNT(1) FROM {local_annotator_items} WHERE $where GROUP BY color",
-            $params);
+        return $DB->get_records_sql_menu(
+            "SELECT color, COUNT(1) FROM {local_annotator_items} WHERE $where GROUP BY color",
+            $params
+        );
     }
 
     /**
@@ -127,6 +139,8 @@ final class study_query {
         $clone = new self($this->courseid, $this->userid, $this->scope, []);
         [$where, $params] = $clone->where();
         return array_map('intval', $DB->get_fieldset_sql(
-            "SELECT DISTINCT cmid FROM {local_annotator_items} WHERE $where", $params));
+            "SELECT DISTINCT cmid FROM {local_annotator_items} WHERE $where",
+            $params
+        ));
     }
 }

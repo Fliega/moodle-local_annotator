@@ -1,3 +1,5 @@
+/* The validator does not know min(), max() and clamp(). */
+/* stylelint-disable csstree/validator */
 /**
  * Annotator & Brainstorming Studio styles.
  *
@@ -75,6 +77,7 @@
 .lannot-root mark.lannot-hl--pulse {
     animation: lannot-pulse 1.2s ease-out 2;
 }
+
 @keyframes lannot-pulse {
     0% {
         box-shadow: 0 0 0 0 rgba(15, 108, 191, .5);
@@ -225,6 +228,7 @@ button.lannot-swatch:focus-visible {
     border-left: 0;
     border-right: 1px solid var(--lannot-border);
 }
+
 @media (min-width: 1200px) {
     body.lannot-drawer-open--right #page {
         margin-right: var(--lannot-drawer-width);
@@ -599,12 +603,13 @@ button.lannot-swatch:focus-visible {
 /* Heatmap lens. */
 .lannot-heat-on .lannot-heat {
     position: relative;
-    background-color: rgba(
-        calc(40 + 215 * var(--lannot-heat, 0)),
-        calc(130 + 30 * var(--lannot-heat, 0) - 120 * var(--lannot-heat, 0) * var(--lannot-heat, 0)),
-        calc(220 - 180 * var(--lannot-heat, 0)),
-        calc(.28 * var(--lannot-heat-opacity, .6))
-    );
+    background-color:
+        rgba(
+            calc(40 + 215 * var(--lannot-heat, 0)),
+            calc(130 + 30 * var(--lannot-heat, 0) - 120 * var(--lannot-heat, 0) * var(--lannot-heat, 0)),
+            calc(220 - 180 * var(--lannot-heat, 0)),
+            calc(.28 * var(--lannot-heat-opacity, .6))
+        );
     border-radius: 4px;
     transition: background-color .2s ease;
 }
@@ -800,6 +805,7 @@ button.lannot-swatch:focus-visible {
     grid-template-columns: minmax(0, 1fr) 300px;
     gap: 1rem;
 }
+
 @media (max-width: 991.98px) {
     .lannot-board__layout--side {
         grid-template-columns: minmax(0, 1fr);
@@ -973,6 +979,7 @@ button.lannot-swatch:focus-visible {
 .lannot-setup--compact .lannot-steps {
     grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+
 @media (max-width: 767.98px) {
     .lannot-setup--compact .lannot-steps {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1073,6 +1080,7 @@ button.lannot-swatch:focus-visible {
     .lannot-drawer,
     .lannot-pop,
     .lannot-tourbar {
+        /* stylelint-disable-next-line declaration-no-important */
         display: none !important;
     }
 }

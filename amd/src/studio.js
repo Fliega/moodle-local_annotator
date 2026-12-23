@@ -28,6 +28,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/* eslint-disable complexity, no-nested-ternary */
+
 import Templates from 'core/templates';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
