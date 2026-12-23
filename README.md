@@ -1,181 +1,212 @@
 # Annotator & Brainstorming Studio for Moodle
 
-**Close reading and class discussion on the text itself, with the teacher in control.**
+A local plugin for highlighting, private notes and discussion directly on the text of Moodle pages, books, lessons,
+forums, glossaries and wikis.
 
-![Moodle](https://img.shields.io/badge/Moodle-5.0%20%E2%80%93%205.3%20LTS-f98012)
-![PHP](https://img.shields.io/badge/PHP-8.2%20%7C%208.3%20%7C%208.4-777bb4)
-![License](https://img.shields.io/badge/license-GPL%20v3-blue)
-![CI](https://github.com/Fliega/moodle-local_annotator/actions/workflows/ci.yml/badge.svg)
+[![CI](https://github.com/Fliega/moodle-local_annotator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Fliega/moodle-local_annotator/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Fliega/moodle-local_annotator?include_prereleases&label=release)](https://github.com/Fliega/moodle-local_annotator/releases)
+![Moodle 5.0 to 5.3](https://img.shields.io/badge/Moodle-5.0%20to%205.3-f98012)
+[![License: GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-Students highlight passages in pages, books, lessons, forums and wikis, keep private study notes and, when the teacher opens it, discuss passages with the class right in the margin. Teachers see where a reading loses people, post prompts on the exact sentence that matters and pull the best thinking from several readings onto one synthesis board.
+[Features](#features) · [Compatibility](#compatibility) · [Installation](#installation) ·
+[Governance](#governance) · [Changelog](CHANGELOG.md) · [Support](SUPPORT.md)
 
-It is one local plugin for all supported content types. It is off until someone switches it on, and it never touches quizzes.
+![Course page with highlights and the Margin Studio drawer](docs/screenshots/reading.png)
 
-![Reading view with the Margin Studio](docs/screenshots/reading.png)
+## Overview
 
----
+Discussions about a reading usually take place in a forum, separate from the text. Annotator places notes, questions and
+replies on the passage they refer to. Learners keep private study notes and, where the teacher allows it, discuss passages
+with the course or their group. Teachers can post prompts on a passage and see which passages are marked often.
 
-## Why this exists
-
-Reading assignments are where many students quietly fall behind. Forums sit next to the text, not on it. The question "what did you not understand in chapter 3?" usually gets silence. And teachers rarely find out which paragraph lost the class until the exam does.
-
-Annotator puts the conversation on the passage. It also gives teachers an anonymous picture of where students struggle while there is still time to react.
+One plugin covers all supported content types. It is switched off after the installation. Administrators and teachers
+decide for the site, the course and the activity whether it is available, and in which mode. Quizzes and the question bank
+are always excluded.
 
 ## Features
 
-### For students
-- **Highlight in five colours** with a meaning each (key concept, evidence, definition, question, exam focus). Admins can rename the meanings.
-- **Private notes with labels** (`#midterm`, `#formel`). Nobody else ever sees them, teachers included.
-- **Study hub** for each course: every highlight in one place, filtered by activity, colour, tag or search, with a jump back link that opens the page and scrolls to the passage.
-- **Exports** as Anki/Quizlet flashcards (CSV) and Cornell notes (Markdown or PDF), generated on the server with no external service.
-- **Highlights survive edits.** If a teacher rewords a paragraph, the highlight finds its passage again. If the passage is gone, the note stays listed and marked, never silently lost.
+### Learners
 
-### For teachers
-- **Teacher prompts** on a passage, with optional *think first* (Think-Pair-Share): replies stay hidden until each student has answered.
-- **Shared notes, replies and academic reactions** (*Insightful*, *Same question*, *Great point*, *Needs evidence*). There is no "like" button.
-- **Featured insights, approval before publishing, locking** of a thread or a whole session.
-- **Time windows** for live seminars. Before the start notes stay private; after the end the discussion is kept as a read only record.
-- **Heatmap lens** over the reading: shading by engagement or confusion, a ranked list of struggling passages and a "post a prompt here" button. The counts are anonymous and have a minimum group size.
-- **Guided reading tours**: 3 to 15 stops through a long text, across book chapters, with a hint at each stop.
-- **Synthesis board**: shared notes from several readings sorted into themes by drag and drop, with full keyboard support. Export as CSV or JSON.
-- **Teaching layer**: notes for co-teachers and TAs that students never see.
+- Highlights in five colours with a meaning each; administrators can rename the meanings
+- Private notes with labels, which other users, including teachers, cannot read
+- Study hub for each course with all highlights, filters by activity, colour, label and text, and links back to the
+  passage
+- Export as flashcards for Anki and Quizlet (CSV) and as Cornell notes (Markdown or PDF), created on the server
+- Highlights that are found again after a text was edited; when a passage no longer exists, the note is kept and marked
 
-![Synthesis board](docs/screenshots/board.png)
+### Teachers
 
-### For admins
-- **A guided setup** in four steps with live health checks: what is configured, what needs attention, what comes next.
-- **Off by default**, and every tier can only narrow what the tier above allows.
-- **Built for scale**: MUC caching, a fixed number of queries per page, ad hoc tasks for mass notifications, a sliding window rate limiter and batched cleanup.
+- Prompts on a passage, optionally with *think first*: replies stay hidden until a learner has answered
+- Shared notes, replies and four reactions: Insightful, Same question, Great point, Needs evidence
+- Featured notes, approval before publication, and locking of a thread or a session
+- Time windows: notes stay private before the start, and the discussion is read-only after the end
+- Heatmap of engagement or confusion with a ranked list of passages, without names
+- Guided reading tours with 3 to 15 stops and a hint at each stop, also across book chapters
+- Synthesis board that sorts shared notes from several readings into themes, with export as CSV or JSON
+- Teaching notes that only teaching staff can see
 
-![Setup assistant](docs/screenshots/setup.png)
+### Administrators
 
-## Use cases
+- Setup assistant in four steps with checks of the configuration
+- Limits for note length and number of notes, a word list, retention periods and an anonymity threshold
+- Cached policies, background tasks for notifications, and nightly cleanup
 
-- **Flipped classroom**: students annotate before class. The teacher opens the heatmap ten minutes before the session and starts with the passage that confused the most people.
-- **Seminar reading groups**: a time windowed brainstorming session per group, locked at the end and exported for grading participation.
-- **Language and law courses**: close reading of a text with teacher prompts on key clauses and a guided tour through the argument.
-- **Large lecture courses**: private highlighting only, so students get a personal study notebook with flashcard export and no moderation overhead.
-- **Co-teaching**: the teaching layer collects "clarify this on Tuesday" notes directly on the course material.
+## Screenshots
 
-## Governance: four tiers
+The images are mockups with example data. They show the layout of the pages.
 
-Every page view and every API call goes through the same cascade. A lower tier can narrow what is allowed, never widen it.
+**Synthesis board**
 
-| Tier | Who | What |
-|---|---|---|
-| 1. Site | Admin | Off, personal notes only, or course controlled. Choose the content types. Guard rails: limits, word list, rate limit, retention, anonymity threshold. |
-| 2. Course | Editing teacher | Off, personal, or collaborative. Think first, approval, cross group sharing, board access, lock, time window. |
-| 3. Activity | Editing teacher | Inherit, off, personal, collaborative, set in the activity settings form. |
-| 4. Roles | Admin, teacher | Nine capabilities that can be overridden per role, course or activity. |
+![Synthesis board with notes sorted into columns](docs/screenshots/board.png)
 
-**Exam safety.** The layer uses an allow list of reading page types. Quiz pages, the question bank, grading screens, administration, user pages and the Safe Exam Browser `secure` layout are never eligible. Quiz and question bank modules are also refused by name in every external function, so a future page type cannot slip through.
+**Heatmap of a reading**
 
-![Heatmap lens](docs/screenshots/heatmap.png)
+![Text with shaded passages and the ranked list of passages](docs/screenshots/heatmap.png)
 
-## Requirements
+**Study hub**
 
-- Moodle 5.0 up to 5.3 LTS (CI matrix: 5.0, 5.1, 5.2 and 5.3)
-- PHP 8.2 or later
-- PostgreSQL, MariaDB or MySQL
-- No extra PHP extensions. PDF export uses the TCPDF library that ships with Moodle.
+![Study hub with the highlights of a course](docs/screenshots/studyhub.png)
+
+**Setup assistant**
+
+![Setup assistant with the four steps and configuration checks](docs/screenshots/setup.png)
+
+## Compatibility
+
+| | |
+| --- | --- |
+| Component | `local_annotator` |
+| Install path | `local/annotator` |
+| Moodle | 5.0 to 5.3 LTS |
+| PHP | 8.2 or later, as required by the Moodle release |
+| Databases | PostgreSQL and MariaDB (tested), MySQL |
+| Release | 1.0.7 (stable) |
+| Dependencies | None |
+
+PDF export uses the TCPDF library that is part of Moodle. No additional PHP extensions are needed.
 
 ## Installation
 
-1. Copy the folder to `public/local/annotator` (Moodle 5.1 and later) or `local/annotator` (Moodle 5.0).
-2. Visit *Site administration > Notifications* and confirm the upgrade.
+1. Download the ZIP file from the [releases page](https://github.com/Fliega/moodle-local_annotator/releases) and upload it
+   under *Site administration > Plugins > Install plugins*. Alternatively, copy the plugin to `local/annotator`
+   (`public/local/annotator` in Moodle 5.1 and later).
+2. Open *Site administration > Notifications* and complete the installation.
 3. Open *Site administration > Plugins > Local plugins > Annotator & Brainstorming Studio > Setup assistant*.
 
-Or install the ZIP through *Site administration > Plugins > Install plugins*.
+When the plugin is uninstalled, its tables, settings, caches and tasks are removed. To pause it without losing data, set
+the site mode to *Off*.
 
-### Quick start
+## Quick start
 
-1. **Step 1, Activation**: set *Site mode* to *Course controlled*. Keep the course default on *Off* if you want teachers to opt in.
-2. **Step 2, Collaboration and safety**: review think first, approval, the rate limit and notifications.
-3. **Step 3, Heatmap and privacy**: keep the anonymity threshold at 3 or more and choose retention periods.
-4. In a course: *More > Annotator settings*, choose *Collaborative brainstorming*, save.
-5. Open any page. The **Margin Studio** button appears at the bottom right. Select text and the toolbar appears.
+1. In step 1 of the setup assistant, set *Site mode* to *Course controlled*. With the course default *Off*, teachers
+   decide for their own courses.
+2. In step 2, check approval, *think first*, the rate limit and notifications.
+3. In step 3, check the anonymity threshold and the retention periods.
+4. In a course, open *More > Annotator settings* and select *Collaborative brainstorming*.
+5. Open a page of the course. Selecting text opens the toolbar, and the *Margin Studio* button opens the drawer.
 
-### Uninstalling
+## Configuration
 
-Use *Site administration > Plugins > Plugins overview > Uninstall*. All tables, settings, caches and tasks are removed. To pause the plugin without losing data, set the site mode to *Off*.
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| Site mode | Off | Off, personal notes only, or course controlled |
+| Default for courses | Off | Mode of courses until a teacher changes it |
+| Content types | Page, book, lesson, forum, glossary, wiki, course page | Further types can be enabled, such as assignment descriptions and folders |
+| Rate limit | 30 | Shared notes, replies and prompts per user and minute; teachers are exempt |
+| Maximum length of quotes and notes | 2,000 and 5,000 characters | Limits per highlight |
+| Words that need review | Empty | Shared notes with these words go to the approval queue |
+| Show author names | On | When off, learners see "Classmate" instead of names; teachers always see names |
+| Notifications | On | Messages about replies and teacher prompts |
+| Count private highlights in the heatmap | On | Private highlights are counted without names or note text |
+| Anonymity threshold | 3 | Minimum number of learners per passage in the heatmap |
+| Retention periods | Unlimited | Separate periods for private, shared and teaching notes |
+
+If a theme has a very different page structure, the reading area can be set with a selector in step 4.
+
+## Governance
+
+Every page view and every web service call applies the same four tiers. A lower tier can restrict what a higher tier
+allows, but not extend it.
+
+| Tier | Role | Options |
+| --- | --- | --- |
+| Site | Administrator | Mode, content types, limits, word list, retention, anonymity threshold |
+| Course | Editing teacher | Off, personal or collaborative; think first, approval, sharing across groups, board access, lock, time window |
+| Activity | Editing teacher | Inherit, off, personal or collaborative, in the activity settings |
+| Permissions | Administrator, teacher | Nine capabilities that can be changed per role, course or activity |
+
+The plugin works only on a fixed list of page types that contain reading content. Quiz pages, the question bank, grading
+pages, administration and user pages, and the `secure` layout used with Safe Exam Browser are excluded. Web service calls
+for quiz and question bank modules are refused as well.
 
 ## Capabilities
 
 | Capability | Default roles | Purpose |
-|---|---|---|
-| `local/annotator:highlight` | student, teacher, editingteacher, manager | Highlight and take private notes |
-| `local/annotator:share` | student, teacher, editingteacher, manager | Share notes with the class or group |
-| `local/annotator:reply` | student, teacher, editingteacher, manager | Reply and react |
-| `local/annotator:createprompts` | teacher, editingteacher, manager | Prompts, tours, synthesis board |
-| `local/annotator:teachernotes` | teacher, editingteacher, manager | Staff only teaching layer |
-| `local/annotator:viewheatmap` | teacher, editingteacher, manager | Anonymous heatmap |
-| `local/annotator:moderate` | teacher, editingteacher, manager | Approve, hide, feature, lock |
-| `local/annotator:manage` | editingteacher, manager | Course and activity settings |
-| `local/annotator:export` | student, teacher, editingteacher, manager | Study and workshop exports |
+| --- | --- | --- |
+| `local/annotator:highlight` | Student, teachers, manager | Highlight and take private notes |
+| `local/annotator:share` | Student, teachers, manager | Share notes with the course or group |
+| `local/annotator:reply` | Student, teachers, manager | Reply and react |
+| `local/annotator:createprompts` | Teachers, manager | Prompts, tours and synthesis board |
+| `local/annotator:teachernotes` | Teachers, manager | Teaching notes for staff |
+| `local/annotator:viewheatmap` | Teachers, manager | Heatmap |
+| `local/annotator:moderate` | Teachers, manager | Approve, hide, feature and lock |
+| `local/annotator:manage` | Editing teacher, manager | Course and activity settings |
+| `local/annotator:export` | Student, teachers, manager | Exports of notes and workshop results |
 
 ## Web services
 
-Thirteen AJAX functions under `local_annotator_*` serve the reading layer and the board. They all:
+Thirteen AJAX functions named `local_annotator_*` serve the reading pages and the board. They require a logged-in session.
+Each call validates the context and applies the exclusions, the four tiers, group rules, *think first* and the visibility
+of subpages such as hidden book chapters. Notes are treated as plain text. No web service user or token is created, and the
+plugin does not connect to external systems.
 
-- require a logged in session and run `validate_context()`,
-- go through the exam guard and the full policy cascade again, whatever the browser claims,
-- validate every parameter with the strictest type and treat notes as plain text, never as HTML,
-- enforce group isolation, *think first* and restricted sub pages (hidden chapters, Q&A discussions) on the server, so hidden content never reaches the browser.
+## Security and privacy
 
-No web service user or token is created. The plugin does not talk to external systems and nothing outside Moodle needs access, so the API stays session only, which keeps the attack surface small. If an integration needs access later, the functions can be added to a custom service in the usual way.
-
-## Privacy
-
-- Full Privacy API: export and deletion per user and per context, including replies and reactions on other people's notes.
-- Teaching artefacts such as tours, board columns and settings are kept on deletion requests, with the user reference removed.
-- The heatmap shows counts only. Passages and page totals below the anonymity threshold are left out, and teachers limited to their own groups only get figures about these groups. Counting private highlights is an admin setting.
-- Retention periods for private, shared and staff notes are applied by a nightly task with a time budget.
+- The Privacy API is implemented for export and deletion, including replies and reactions to notes of other people. Tours,
+  board columns and settings are kept, without the reference to the user.
+- The heatmap shows counts only. Passages and page totals below the anonymity threshold are left out. Teachers limited to
+  their own groups see figures for these groups only.
+- By default, private highlights are included in the heatmap counts. This can be switched off.
+- Retention periods for private, shared and teaching notes are applied by a nightly task.
 
 ## Backup and restore
 
-Course backups include the course setting and the synthesis board. Activity backups include the activity setting and tours, plus annotations, replies and reactions when user data is included. On restore, chapter, page and discussion references are mapped to the new ids.
+Course backups contain the course settings and the synthesis board. Activity backups contain the activity settings and
+tours and, when user data is included, notes, replies and reactions. Chapter, page and discussion references are mapped to
+the new ids on restore.
 
 ## Accessibility
 
-- Every action works with the keyboard: `Alt+Shift+A` opens the selection toolbar, `Alt+Shift+M` toggles the Margin Studio, tabs use arrow keys, and board cards have a "Move to" menu as the alternative to drag and drop.
-- Screen reader announcements for saves, moves and approvals. Highlights are labelled and focusable.
-- Hotspots carry a text badge, not colour alone. Respects reduced motion and uses the theme's own colours.
-
-## Moodle App
-
-The app gets a **Study notes** tab in each course with the student's highlights and notes. Highlighting inside the app is on the roadmap, because the app renders activity content with its own components.
+- `Alt+Shift+A` opens the toolbar for the selected text, and `Alt+Shift+M` opens or closes the Margin Studio.
+- Tabs work with the arrow keys. Board cards have a *Move to* menu as an alternative to drag and drop.
+- Changes are announced to screen readers. Highlights are labelled and can receive the keyboard focus.
+- Heatmap passages carry a text label in addition to the colour. The reduced motion setting is respected.
 
 ## Known limitations
 
-- Highlights cover text, not images, formulas rendered as images, or embedded PDFs.
-- Content that is rebuilt by JavaScript after the page loads (some H5P content, for example) is not annotated.
-- If a passage is rewritten completely, the highlight shows as "could not be found". It is kept, not moved to another passage.
-- Themes with a very different page structure may need a container selector in Step 4 of the setup.
+- Highlights apply to text, not to images, formulas shown as images or embedded PDF files.
+- Content that JavaScript creates after the page has loaded, such as some H5P content, cannot be annotated.
+- When a passage is rewritten completely, the highlight is shown as not found and is not moved to another passage.
+- In the Moodle App, a *Study notes* tab shows the learner's own highlights and notes. Highlighting in the app is not
+  available.
 
 ## Roadmap
 
-- Highlighting inside the Moodle App for pages and books
-- PDF annotation for File resources, using a bundled local viewer
-- Report builder datasources for participation analytics
-- Assignment rubric criterion "quality of annotation" via an optional companion plugin
-- Sharing a synthesis board between courses of a programme
-- Live updates on the board through Moodle's real time API where it is available
+- Highlighting in the Moodle App for pages and books
+- PDF annotation for File resources with a bundled viewer
+- Report builder data sources for participation
+- Rubric criterion for annotations in assignments, through an optional companion plugin
+- Sharing a synthesis board between courses
+- Live updates of the board through the real-time API of Moodle where it is available
 
-## Development
+## Support and contributing
 
-```bash
-# Inside your Moodle root (or public/ on 5.1+)
-npx grunt amd --root=local/annotator
-vendor/bin/phpunit --testsuite local_annotator_testsuite
-php admin/tool/behat/cli/run.php --tags=@local_annotator
-```
-
-CI runs `moodle-plugin-ci` against 5.0, 5.1, 5.2 and 5.3 on PostgreSQL and MariaDB: phplint, phpcs, phpdoc, validate, savepoints, mustache, grunt, PHPUnit and Behat.
+- Questions, bug reports and feature requests: [SUPPORT.md](SUPPORT.md)
+- Security problems: [SECURITY.md](SECURITY.md)
+- Development and pull requests: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Version history: [CHANGELOG.md](CHANGELOG.md)
 
 ## License
 
-GNU GPL v3 or later. See [LICENSE](https://www.gnu.org/licenses/gpl-3.0.html).
-
-Copyright 2026 [Fliega](https://github.com/Fliega).
-
-Use at your own risk.
+Copyright 2026 [Fliega](https://github.com/Fliega). Licensed under the [GNU General Public License v3 or later](LICENSE).
+Provided without warranty; use at your own risk.
