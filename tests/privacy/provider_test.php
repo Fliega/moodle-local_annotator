@@ -99,6 +99,11 @@ final class provider_test extends provider_testcase {
         $userlist = new userlist($context, 'local_annotator');
         provider::get_users_in_context($userlist);
         $this->assertEquals([$arranger->id], $userlist->get_userids());
+        provider::export_user_data(new approved_contextlist($arranger, 'local_annotator', [$context->id]));
+        $exported = writer::with_context($context)->get_data([
+            get_string('pluginname', 'local_annotator'), get_string('privacy:changes', 'local_annotator'),
+        ]);
+        $this->assertSame('Ideas', $exported->cards[0]['column']);
         provider::delete_data_for_all_users_in_context($context);
         $this->assertFalse($DB->record_exists('local_annotator_boardcards', ['usermodified' => $arranger->id]));
         $this->assertTrue($DB->record_exists('local_annotator_boardcards', ['itemid' => $item->id]));

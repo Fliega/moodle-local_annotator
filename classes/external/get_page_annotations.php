@@ -66,7 +66,8 @@ class get_page_annotations extends external_api {
             $custom = trim((string)($config->{'label_' . $color} ?? ''));
             $palette[] = [
                 'color' => $color,
-                'label' => $custom !== '' ? format_string($custom) : get_string('colormeaning_' . $color, 'local_annotator'),
+                'label' => $custom !== '' ? format_string($custom, true, ['escape' => false])
+                    : get_string('colormeaning_' . $color, 'local_annotator'),
             ];
         }
         $reactions = array_map(static fn($r) => [

@@ -187,7 +187,7 @@ button.lannot-swatch:focus-visible {
 .lannot-launcher {
     position: fixed;
     bottom: 1.25rem;
-    z-index: 1040;
+    z-index: 1022;
     display: inline-flex;
     align-items: center;
     gap: .4rem;
@@ -199,6 +199,16 @@ button.lannot-swatch:focus-visible {
 }
 .lannot-launcher--left {
     left: 1.25rem;
+}
+/* The theme shows its help and chat buttons in this corner from this width on. */
+@media (min-width: 576px) {
+    .lannot-launcher--right {
+        bottom: 1.8rem;
+        right: 5rem;
+    }
+}
+.hasstickyfooter .lannot-launcher {
+    bottom: calc(.8rem + var(--sticky-footer-total-height, 4rem));
 }
 .lannot-launcher .icon {
     margin: 0;
@@ -251,6 +261,7 @@ button.lannot-swatch:focus-visible {
 }
 .lannot-tabs {
     display: flex;
+    flex: 0 0 auto;
     gap: .1rem;
     padding: 0 .75rem;
     border-bottom: 1px solid var(--lannot-border);
@@ -492,6 +503,7 @@ button.lannot-swatch:focus-visible {
 .lannot-pill {
     display: inline-flex;
     align-items: center;
+    min-height: 1.5rem;
     gap: .25rem;
     border: 1px solid var(--lannot-border);
     border-radius: 999px;
@@ -511,6 +523,10 @@ button.lannot-swatch:focus-visible {
 }
 .lannot-pill__count {
     font-weight: 600;
+}
+.lannot-iconbtn {
+    min-width: 1.5rem;
+    min-height: 1.5rem;
 }
 .lannot-iconbtn .icon {
     margin: 0;

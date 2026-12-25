@@ -83,4 +83,55 @@ final class board_manager_test extends \advanced_testcase {
         $board = board_manager::load(policy_resolver::resolve($coursecontext), $coursecontext, (int)$teacher->id);
         $this->assertSame([(int)$c->id], array_map(static fn($card) => (int)$card->id, $board['inbox']));
     }
+
+    /**
+     * Names are handed to the templates and exports as plain text, they are escaped there.
+     */
+    public function test_names_are_plain_text(): void {
+        global $DB;
+        $this->resetAfterTest();
+        policy_resolver::reset_memo();
+        set_config('sitemode', policy_resolver::SITE_COURSE, 'local_annotator');
+        set_config('coursedefault', policy_resolver::MODE_COLLAB, 'local_annotator');
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course();
+        $page = $gen->create_module('page', ['course' => $course->id, 'name' => 'Research & Development']);
+        $teacher = $gen->create_and_enrol($course, 'editingteacher');
+        $gen->get_plugin_generator('local_annotator')->create_item([
+            'contextid' => \context_module::instance($page->cmid)->id, 'userid' => $teacher->id, 'visibility' => 'shared',
+        ]);
+        $this->setUser($teacher);
+        board_manager::ensure_default_columns($course->id);
+        $DB->set_field('local_annotator_boardcols', 'name', 'Q & A', ['courseid' => $course->id]);
+        $context = \context_course::instance($course->id);
+        $board = board_manager::load(policy_resolver::resolve($context), $context, (int)$teacher->id);
+        $this->assertStringEndsWith(': Research & Development', $board['inbox'][0]->source);
+        $this->assertSame('Q & A', $board['columns'][0]['name']);
+    }
+
+    /**
+     * Two teachers open a new board at the same time: the default columns appear once.
+     */
+    public function test_default_columns_are_created_once(): void {
+        global $CFG, $DB;
+        require_once(__DIR__ . '/fixtures/busy_lock_factory.php');
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $CFG->lock_factory = busy_lock_factory::class;
+        $course = $this->getDataGenerator()->create_course();
+        busy_lock_factory::$other = static function () use ($DB, $course): void {
+            $DB->insert_record('local_annotator_boardcols', (object)[
+                'courseid' => $course->id, 'name' => 'First visitor', 'sortorder' => 0, 'usermodified' => 2,
+                'timecreated' => time(), 'timemodified' => time(),
+            ]);
+        };
+        board_manager::ensure_default_columns($course->id);
+        $names = $DB->get_fieldset_select('local_annotator_boardcols', 'name', 'courseid = ?', [$course->id]);
+        $this->assertSame(['First visitor'], $names);
+
+        $other = $this->getDataGenerator()->create_course();
+        board_manager::ensure_default_columns($other->id);
+        board_manager::ensure_default_columns($other->id);
+        $this->assertEquals(4, $DB->count_records('local_annotator_boardcols', ['courseid' => $other->id]));
+    }
 }

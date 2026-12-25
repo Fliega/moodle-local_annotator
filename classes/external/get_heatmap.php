@@ -65,7 +65,10 @@ class get_heatmap extends external_api {
         $allowed = \local_annotator\local\policy\group_scope::own_groups($policy, $context, (int)$USER->id);
         foreach (groups_get_all_groups($policy->courseid, 0, 0, 'g.id, g.name') as $g) {
             if ($allowed === null || in_array((int)$g->id, $allowed, true)) {
-                $groups[] = ['id' => (int)$g->id, 'name' => format_string($g->name, true, ['context' => $context])];
+                $groups[] = [
+                    'id' => (int)$g->id,
+                    'name' => format_string($g->name, true, ['context' => $context, 'escape' => false]),
+                ];
             }
         }
         $groupid = $params['groupid'];

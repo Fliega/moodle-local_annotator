@@ -82,7 +82,7 @@ foreach ($items as $item) {
             continue;
         }
         $groups[$key] = [
-            'name' => $cm ? $cm->get_formatted_name() : get_string('coursepage', 'local_annotator'),
+            'name' => $cm ? $cm->get_formatted_name(['escape' => false]) : get_string('coursepage', 'local_annotator'),
             'icon' => $cm ? $OUTPUT->pix_icon('monologo', '', $cm->modname, ['class' => 'activityicon']) : '',
             'items' => [],
         ];
@@ -112,7 +112,7 @@ unset($group);
 $activities = [];
 foreach ($query->cmids() as $cmid) {
     if ($cmid && isset($modinfo->cms[$cmid]) && $modinfo->cms[$cmid]->uservisible) {
-        $activities[] = ['id' => $cmid, 'name' => $modinfo->cms[$cmid]->get_formatted_name(),
+        $activities[] = ['id' => $cmid, 'name' => $modinfo->cms[$cmid]->get_formatted_name(['escape' => false]),
             'selected' => $cmid === $filters['cmid']];
     }
 }
@@ -123,7 +123,8 @@ foreach (annotation_manager::COLORS as $color) {
     $custom = trim((string)($config->{'label_' . $color} ?? ''));
     $colors[] = [
         'color' => $color,
-        'label' => $custom !== '' ? format_string($custom) : get_string('colormeaning_' . $color, 'local_annotator'),
+        'label' => $custom !== '' ? format_string($custom, true, ['escape' => false])
+            : get_string('colormeaning_' . $color, 'local_annotator'),
         'count' => (int)($colorcounts[$color] ?? 0),
         'selected' => $filters['color'] === $color,
     ];

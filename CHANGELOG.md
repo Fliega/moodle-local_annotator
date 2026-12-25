@@ -2,6 +2,16 @@
 
 Maintained by [Fliega](https://github.com/Fliega).
 
+## 1.0.8 (2026-12-25)
+
+- Fixed: the workshop page ended with an error on Moodle 5.3 with debugging switched on.
+- Fixed: the synthesis board got its default columns twice when several people opened it at the same moment.
+- Fixed: the export for Anki ended with an error when there were no notes.
+- Privacy: the export of personal data includes the settings, board columns and card positions a person changed last.
+- Names with characters such as `&` are shown correctly, and names of board columns are shown as text in messages.
+- Layout: the tabs of the drawer keep their height with many notes, icon buttons are larger, and the launcher leaves the help
+  button of the theme, the sticky footer and open drawers free.
+
 ## 1.0.7 (2026-12-23)
 
 Security and privacy fixes. Updating is recommended for every site that uses the collaborative mode.

@@ -298,6 +298,7 @@ $string['postprompt'] = 'Post a prompt here';
 $string['premoderation'] = 'Approve shared notes first';
 $string['premoderation_help'] = 'Shared notes and replies stay invisible to classmates until a teacher approves them in the workshop or the Margin Studio. Recommended for younger learners or sensitive topics.';
 $string['privacy:annotations'] = 'Annotations';
+$string['privacy:changes'] = 'Settings and board changes';
 $string['privacy:metadata:boardcards'] = 'Placement of shared notes on the synthesis board.';
 $string['privacy:metadata:boardcols'] = 'Columns of the synthesis board.';
 $string['privacy:metadata:core_message'] = 'Notifications about replies and prompts are sent through the messaging system.';

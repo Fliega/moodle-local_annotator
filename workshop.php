@@ -107,7 +107,11 @@ $cmids = $DB->get_fieldset_sql("SELECT DISTINCT cmid FROM {local_annotator_items
     WHERE courseid = ? AND cmid > 0 AND visibility IN ('shared', 'prompt')", [$courseid]);
 foreach ($cmids as $id) {
     if (isset($modinfo->cms[$id]) && $modinfo->cms[$id]->uservisible) {
-        $activities[] = ['id' => (int)$id, 'name' => $modinfo->cms[$id]->get_formatted_name(), 'selected' => (int)$id === $cmid];
+        $activities[] = [
+            'id' => (int)$id,
+            'name' => $modinfo->cms[$id]->get_formatted_name(['escape' => false]),
+            'selected' => (int)$id === $cmid,
+        ];
     }
 }
 
@@ -116,7 +120,7 @@ $pendingcount = 0;
 if ($canmoderate) {
     $queue = moderation_manager::queue($courseid, (int)$USER->id);
     $userids = array_merge(array_column($queue['items'], 'userid'), array_column($queue['replies'], 'userid'));
-    $users = $userids ? user_get_users_by_id(array_unique($userids)) : [];
+    $users = $DB->get_records_list('user', 'id', array_unique($userids));
     foreach ($queue['items'] as $item) {
         $pending[] = [
             'itemid' => $item->id, 'replyid' => 0,
