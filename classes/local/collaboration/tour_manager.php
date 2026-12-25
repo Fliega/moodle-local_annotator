@@ -169,7 +169,7 @@ final class tour_manager {
             }
             $out[] = [
                 'id' => (int)$tour->id,
-                'name' => format_string($tour->name),
+                'name' => format_string($tour->name, true, ['escape' => false]),
                 'steps' => $bytour[$tour->id],
             ];
         }

@@ -80,7 +80,7 @@ The images are mockups with example data. They show the layout of the pages.
 | Moodle | 5.0 to 5.3 LTS |
 | PHP | 8.2 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested), MySQL |
-| Release | 1.0.7 (stable) |
+| Release | 1.0.8 (stable) |
 | Dependencies | None |
 
 PDF export uses the TCPDF library that is part of Moodle. No additional PHP extensions are needed.

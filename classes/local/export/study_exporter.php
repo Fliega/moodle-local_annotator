@@ -69,7 +69,7 @@ final class study_exporter {
      * @param stdClass[] $items
      */
     public function markdown(array $items): void {
-        $md = '# ' . get_string('cornelltitle', 'local_annotator', format_string($this->course->fullname)) . "\n\n";
+        $md = '# ' . get_string('cornelltitle', 'local_annotator', $this->course_name()) . "\n\n";
         $md .= '_' . userdate(time()) . "_\n\n";
         foreach ($this->group_by_activity($items) as $group) {
             $md .= '## ' . $group['name'] . "\n\n";
@@ -99,7 +99,7 @@ final class study_exporter {
         global $CFG;
         require_once($CFG->libdir . '/pdflib.php');
         $pdf = new \pdf();
-        $pdf->SetTitle(get_string('cornelltitle', 'local_annotator', format_string($this->course->fullname)));
+        $pdf->SetTitle(get_string('cornelltitle', 'local_annotator', $this->course_name()));
         $pdf->SetCreator('Moodle local_annotator');
         $pdf->setPrintHeader(false);
         $pdf->setPrintFooter(true);
@@ -110,7 +110,7 @@ final class study_exporter {
         $html = '<h1 style="font-size:16pt">' . s(get_string(
             'cornelltitle',
             'local_annotator',
-            format_string($this->course->fullname)
+            $this->course_name()
         )) . '</h1>';
         foreach ($this->group_by_activity($items) as $group) {
             $html .= '<h2 style="font-size:12pt;color:#0f6cbf">' . s($group['name']) . '</h2>';
@@ -161,7 +161,7 @@ final class study_exporter {
         }
         if ($format === 'json') {
             $this->send('workshop.json', 'application/json', json_encode([
-                'course' => format_string($this->course->fullname),
+                'course' => $this->course_name(),
                 'exported' => date(DATE_ATOM),
                 'items' => $rows,
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
@@ -189,6 +189,15 @@ final class study_exporter {
     }
 
     /**
+     * Course name as plain text, every format escapes for itself.
+     *
+     * @return string
+     */
+    private function course_name(): string {
+        return format_string($this->course->fullname, true, ['escape' => false]);
+    }
+
+    /**
      * Groups items by activity in course order.
      *
      * @param stdClass[] $items
@@ -201,7 +210,7 @@ final class study_exporter {
             $key = (int)$item->cmid;
             if (!isset($groups[$key])) {
                 $groups[$key] = [
-                    'name' => $key && isset($modinfo->cms[$key]) ? $modinfo->cms[$key]->get_formatted_name()
+                    'name' => $key && isset($modinfo->cms[$key]) ? $modinfo->cms[$key]->get_formatted_name(['escape' => false])
                         : get_string('coursepage', 'local_annotator'),
                     'items' => [],
                 ];
@@ -260,6 +269,8 @@ final class study_exporter {
         require_once($CFG->libdir . '/csvlib.class.php');
         $writer = new \csv_export_writer();
         $writer->set_filename($this->filename($kind));
+        // The writer cannot send a file it never wrote to.
+        $rows = $rows ?: [[]];
         foreach ($rows as $i => $row) {
             $safe = array_map(static function ($cell) use ($hasheader, $i) {
                 $cell = (string)$cell;

@@ -236,6 +236,41 @@ class provider implements
                     [get_string('privacy:tours', 'local_annotator')]
                 ), (object)['tours' => $data]);
             }
+
+            self::export_changes($context, $userid, $subcontext);
+        }
+    }
+
+    /**
+     * Exports the settings, board columns and card positions the user changed last.
+     *
+     * @param context $context
+     * @param int $userid
+     * @param string[] $subcontext
+     */
+    private static function export_changes(context $context, int $userid, array $subcontext): void {
+        global $DB;
+        $data = [];
+        foreach ($DB->get_records('local_annotator_policy', ['contextid' => $context->id, 'usermodified' => $userid]) as $row) {
+            $data['settings'][] = ['mode' => $row->mode, 'timemodified' => transform::datetime($row->timemodified)];
+        }
+        if ($context->contextlevel == CONTEXT_COURSE) {
+            $params = ['courseid' => $context->instanceid, 'usermodified' => $userid];
+            foreach ($DB->get_records('local_annotator_boardcols', $params, 'sortorder, id') as $row) {
+                $data['columns'][] = ['name' => $row->name, 'timemodified' => transform::datetime($row->timemodified)];
+            }
+            $cards = $DB->get_records_sql('SELECT c.id, c.timemodified, b.name FROM {local_annotator_boardcards} c
+                JOIN {local_annotator_boardcols} b ON b.id = c.columnid
+               WHERE b.courseid = :courseid AND c.usermodified = :usermodified ORDER BY c.timemodified, c.id', $params);
+            foreach ($cards as $row) {
+                $data['cards'][] = ['column' => $row->name, 'timemodified' => transform::datetime($row->timemodified)];
+            }
+        }
+        if ($data) {
+            writer::with_context($context)->export_data(array_merge(
+                $subcontext,
+                [get_string('privacy:changes', 'local_annotator')]
+            ), (object)$data);
         }
     }
 

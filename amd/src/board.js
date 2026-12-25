@@ -80,7 +80,10 @@ export const init = (selector) => {
             updateCounts(root);
             const name = container.closest('.lannot-col').querySelector('[data-region="colname"]').textContent.trim();
             const message = await getString('cardmoved', 'local_annotator', name);
-            addToast(message);
+            // A toast prints HTML, and the name of the column is text.
+            const safe = document.createElement('div');
+            safe.textContent = message;
+            addToast(safe.innerHTML);
             announce(message);
         } catch (e) {
             from.insertBefore(card, before);

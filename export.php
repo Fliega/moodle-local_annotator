@@ -86,9 +86,10 @@ switch ($format) {
                 $items[] = $card;
             }
         }
-        $groupnames = groups_list_to_menu(groups_get_all_groups($courseid));
+        $groups = groups_get_all_groups($courseid);
         foreach ($items as $item) {
-            $item->groupname = $groupnames[$item->groupid] ?? '';
+            $item->groupname = isset($groups[$item->groupid])
+                ? format_string($groups[$item->groupid]->name, true, ['context' => $context, 'escape' => false]) : '';
         }
         $exporter->workshop($items, $format);
         break;

@@ -57,7 +57,7 @@ class mobile {
                 $items[] = [
                     'quote' => shorten_text($item->quoteexact, 300),
                     'note' => format_text($item->notebody, FORMAT_PLAIN, ['context' => $context]),
-                    'source' => $item->cmid ? $modinfo->cms[$item->cmid]->get_formatted_name()
+                    'source' => $item->cmid ? $modinfo->cms[$item->cmid]->get_formatted_name(['escape' => false])
                         : get_string('coursepage', 'local_annotator'),
                     'url' => notifier::item_url($item)->out(false),
                     'color' => $item->color,

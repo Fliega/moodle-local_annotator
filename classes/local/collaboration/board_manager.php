@@ -46,10 +46,31 @@ final class board_manager {
      * @param int $courseid
      */
     public static function ensure_default_columns(int $courseid): void {
-        global $DB, $USER;
+        global $DB;
         if ($DB->record_exists('local_annotator_boardcols', ['courseid' => $courseid])) {
             return;
         }
+        // Several teachers can open a new board at the same time, the first one creates the columns.
+        $lock = \core\lock\lock_config::get_lock_factory('local_annotator')->get_lock('boardcols' . $courseid, 10);
+        if (!$lock) {
+            return;
+        }
+        try {
+            if (!$DB->record_exists('local_annotator_boardcols', ['courseid' => $courseid])) {
+                self::create_default_columns($courseid);
+            }
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Inserts the default columns.
+     *
+     * @param int $courseid
+     */
+    private static function create_default_columns(int $courseid): void {
+        global $DB, $USER;
         $names = ['boardcoltakeaways', 'boardcolcounter', 'boardcolquestions', 'boardcolactions'];
         $now = time();
         foreach ($names as $i => $name) {
@@ -141,7 +162,7 @@ final class board_manager {
         foreach ($columns as $col) {
             $out[] = [
                 'id' => (int)$col->id,
-                'name' => format_string($col->name, true, ['context' => $context]),
+                'name' => format_string($col->name, true, ['context' => $context, 'escape' => false]),
                 'rawname' => $col->name,
                 'cards' => $bycolumn[$col->id] ?? [],
             ];
@@ -266,6 +287,6 @@ final class board_manager {
             return get_string('coursepage', 'local_annotator');
         }
         $cm = $modinfo->cms[$item->cmid];
-        return get_string('modulename', $cm->modname) . ': ' . $cm->get_formatted_name();
+        return get_string('modulename', $cm->modname) . ': ' . $cm->get_formatted_name(['escape' => false]);
     }
 }
