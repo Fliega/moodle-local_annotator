@@ -120,7 +120,10 @@ export default class Highlighter {
      */
     paintAll(items) {
         const sorted = [...items].sort((a, b) => b.start - a.start);
-        sorted.forEach((item) => this.paint(item));
+        sorted.forEach((item) => this.unpaint(item.id));
+        // Marks do not change the text, so one index serves all items. Building it for each would block long pages.
+        const index = buildIndex(this.root);
+        sorted.forEach((item) => this.paintWith(index, item));
     }
 
     /**
@@ -131,7 +134,17 @@ export default class Highlighter {
      */
     paint(item) {
         this.unpaint(item.id);
-        const index = buildIndex(this.root);
+        return this.paintWith(buildIndex(this.root), item);
+    }
+
+    /**
+     * Paints an item that has no marks yet and keeps the index up to date.
+     *
+     * @param {object} index Result of buildIndex.
+     * @param {object} item
+     * @returns {boolean} True when painted.
+     */
+    paintWith(index, item) {
         const pos = locate(index, item);
         if (!pos) {
             this.orphans.add(item.id);
@@ -140,13 +153,21 @@ export default class Highlighter {
         this.orphans.delete(item.id);
         const pieces = piecesOf(index, pos.start, pos.end);
         pieces.forEach((piece, i) => {
+            const at = index.nodes.findIndex((entry) => entry.node === piece.node);
+            const {start, end} = index.nodes[at];
+            const parts = [];
             let node = piece.node;
             if (piece.to < node.nodeValue.length) {
-                node.splitText(piece.to);
+                parts.unshift({node: node.splitText(piece.to), start: start + piece.to, end});
             }
             if (piece.from > 0) {
                 node = node.splitText(piece.from);
+                parts.unshift({node: piece.node, start, end: start + piece.from});
+                parts.splice(1, 0, {node, start: start + piece.from, end: start + piece.to});
+            } else {
+                parts.unshift({node, start, end: start + piece.to});
             }
+            index.nodes.splice(at, 1, ...parts);
             const mark = document.createElement('mark');
             mark.className = this.classesFor(item);
             mark.dataset.lannotId = item.id;

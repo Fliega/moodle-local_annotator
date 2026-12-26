@@ -80,10 +80,25 @@ The images are mockups with example data. They show the layout of the pages.
 | Moodle | 5.0 to 5.3 LTS |
 | PHP | 8.2 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested), MySQL |
-| Release | 1.0.8 (stable) |
+| Release | 1.0.9 (stable) |
 | Dependencies | None |
 
 PDF export uses the TCPDF library that is part of Moodle. No additional PHP extensions are needed.
+
+## Quality
+
+| What | How much, version 1.0.9 |
+| --- | --- |
+| Unit tests | 54 tests with 204 checks, on Moodle 5.3 with PostgreSQL and MariaDB |
+| Browser tests | 9 scenarios with 88 steps in Chrome on Moodle 5.3 |
+| Data | 120 learners in six separate groups, 619 notes, 600 replies, a page with 400 paragraphs, backup and two restores |
+| Roles | learner, two non-editing teachers with and without a group, teacher, administrator and a person outside of the course, also with ids of other people, a wrong session key and too long texts |
+| Changed pages | text added before a passage, a passage changed, the whole text replaced |
+| Layout | drawer in four widths, light and dark; hub, board and tours on a phone and a laptop |
+
+Not tested: Safari, screen readers and the Moodle App. The figures do not replace a trial on your own site. The
+[test plan](https://github.com/Fliega/moodle-local_annotator/blob/main/docs/TEST_PLAN.md) describes the cases, the test data and the
+measured figures.
 
 ## Installation
 

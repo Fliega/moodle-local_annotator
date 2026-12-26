@@ -25,6 +25,7 @@
 
 require(__DIR__ . '/../../config.php');
 
+use local_annotator\local\anchoring\anchor_validator;
 use local_annotator\local\collaboration\annotation_manager;
 use local_annotator\local\collaboration\board_manager;
 use local_annotator\local\collaboration\heatmap_analyzer;
@@ -78,7 +79,7 @@ $cardctx = static function (stdClass $item) use ($taglabels, $reactionlabels, $c
     return [
         'id' => $item->id,
         'color' => $item->color,
-        'exact' => shorten_text($item->quoteexact, 220),
+        'exact' => anchor_validator::shorten($item->quoteexact, 220),
         'source' => $item->source,
         'url' => notifier::item_url($item)->out(false),
         'authorname' => $item->authorname,
@@ -124,8 +125,8 @@ if ($canmoderate) {
     foreach ($queue['items'] as $item) {
         $pending[] = [
             'itemid' => $item->id, 'replyid' => 0,
-            'quote' => shorten_text($item->quoteexact, 90),
-            'text' => shorten_text($item->notebody, 140),
+            'quote' => anchor_validator::shorten($item->quoteexact, 90),
+            'text' => anchor_validator::shorten($item->notebody, 140),
             'author' => isset($users[$item->userid]) ? fullname($users[$item->userid]) : '',
             'source' => board_manager::source_label($modinfo, $item),
         ];
@@ -133,8 +134,8 @@ if ($canmoderate) {
     foreach ($queue['replies'] as $reply) {
         $pending[] = [
             'itemid' => $reply->itemid, 'replyid' => $reply->id,
-            'quote' => shorten_text($reply->quoteexact, 90),
-            'text' => shorten_text($reply->body, 140),
+            'quote' => anchor_validator::shorten($reply->quoteexact, 90),
+            'text' => anchor_validator::shorten($reply->body, 140),
             'author' => isset($users[$reply->userid]) ? fullname($users[$reply->userid]) : '',
             'source' => get_string('reply', 'local_annotator'),
         ];
@@ -152,7 +153,7 @@ if ($policy->has('viewheatmap')) {
         }
         $hotspots[] = [
             'rank' => ++$rank,
-            'quote' => shorten_text($sample->quoteexact, 90),
+            'quote' => anchor_validator::shorten($sample->quoteexact, 90),
             'url' => notifier::item_url($sample)->out(false),
             'source' => board_manager::source_label($modinfo, $sample),
             'confused' => (int)$spot->confused,

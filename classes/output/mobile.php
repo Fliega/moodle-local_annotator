@@ -16,6 +16,7 @@
 
 namespace local_annotator\output;
 
+use local_annotator\local\anchoring\anchor_validator;
 use local_annotator\local\collaboration\notifier;
 use local_annotator\local\policy\policy_resolver;
 use local_annotator\local\study_query;
@@ -55,7 +56,7 @@ class mobile {
                     continue;
                 }
                 $items[] = [
-                    'quote' => shorten_text($item->quoteexact, 300),
+                    'quote' => anchor_validator::shorten($item->quoteexact, 300),
                     'note' => format_text($item->notebody, FORMAT_PLAIN, ['context' => $context]),
                     'source' => $item->cmid ? $modinfo->cms[$item->cmid]->get_formatted_name(['escape' => false])
                         : get_string('coursepage', 'local_annotator'),

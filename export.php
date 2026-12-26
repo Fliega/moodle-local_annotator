@@ -25,6 +25,7 @@
 
 require(__DIR__ . '/../../config.php');
 
+use local_annotator\local\anchoring\anchor_validator;
 use local_annotator\local\collaboration\annotation_manager;
 use local_annotator\local\collaboration\board_manager;
 use local_annotator\local\collaboration\heatmap_analyzer;
@@ -64,7 +65,7 @@ switch ($format) {
             'cmid' => $cmid,
             'color' => optional_param('color', '', PARAM_ALPHA),
             'tag' => optional_param('tag', '', PARAM_ALPHA),
-            'q' => trim(optional_param('q', '', PARAM_TEXT)),
+            'q' => optional_param('q', '', PARAM_RAW_TRIMMED),
         ];
         $query = new study_query($courseid, (int)$USER->id, $scope, $filters);
         $modinfo = get_fast_modinfo($course);
@@ -111,7 +112,7 @@ switch ($format) {
         );
         $ids = array_column($data['blocks'], 'sampleid');
         $samples = $ids ? $DB->get_records_list('local_annotator_items', 'id', $ids, '', 'id, quoteexact') : [];
-        $exporter->heatmap($data['blocks'], array_map(static fn($s) => shorten_text($s->quoteexact, 200), $samples));
+        $exporter->heatmap($data['blocks'], array_map(static fn($s) => anchor_validator::shorten($s->quoteexact, 200), $samples));
         break;
 
     default:

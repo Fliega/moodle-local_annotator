@@ -70,3 +70,46 @@ Feature: Annotator governance, reading layer and study hub
     When I navigate to "Plugins > Local plugins > Annotator & Brainstorming Studio > Setup assistant" in site administration
     Then I should see "The plugin is switched off for the whole site."
     And I should see "Activation"
+
+  @javascript
+  Scenario: A note stays in its field when the session has ended
+    Given the following config values are set as admin:
+      | sitemode      | course   | local_annotator |
+      | coursedefault | personal | local_annotator |
+    And the following "local_annotator > notes" exist:
+      | user     | activity | quoteexact     | notebody  |
+      | student1 | page1    | Working memory | First try |
+    And I am on the "Cognitive load" "page activity" page logged in as "student1"
+    And I click on "Margin Studio" "button"
+    And I click on "Edit" "button" in the "#lannot-drawer" "css_element"
+    And I set the field "Note" to "A long thought"
+    And the session of "student1" ends for the reading layer
+    When I press "Save changes" in the reading layer and close the message about the ended session
+    Then the field "Note" matches value "A long thought"
+
+  @javascript
+  Scenario: A double click on a colour saves one highlight
+    Given the following config values are set as admin:
+      | sitemode      | course   | local_annotator |
+      | coursedefault | personal | local_annotator |
+    And I am on the "Cognitive load" "page activity" page logged in as "student1"
+    When I select "Working memory" and click twice on a colour in the reading layer
+    Then "mark.lannot-hl" "css_element" should exist
+    And the reading layer should have 1 note
+
+  @javascript
+  Scenario: A double click on the button saves one reply
+    Given the following config values are set as admin:
+      | sitemode      | course        | local_annotator |
+      | coursedefault | collaborative | local_annotator |
+    And the following "local_annotator > notes" exist:
+      | user     | activity | quoteexact     | notebody       | visibility |
+      | teacher1 | page1    | Working memory | What is known? | prompt     |
+    And I am on the "Cognitive load" "page activity" page logged in as "student1"
+    And I click on "Margin Studio" "button"
+    And I click on "Brainstorming" "button"
+    And I click on "0 replies" "button"
+    And I set the field "Your reply" to "Four to seven"
+    When I click twice on "Reply" in the reading layer
+    Then I should see "Four to seven" in the "#lannot-drawer" "css_element"
+    And the reading layer should have 1 reply

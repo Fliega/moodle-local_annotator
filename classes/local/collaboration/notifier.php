@@ -18,6 +18,7 @@ namespace local_annotator\local\collaboration;
 
 use context;
 use core\message\message;
+use local_annotator\local\anchoring\anchor_validator;
 use local_annotator\local\policy\group_scope;
 use local_annotator\local\policy\page_access;
 use local_annotator\local\policy\policy_resolver;
@@ -59,8 +60,8 @@ final class notifier {
         $url = self::item_url($item);
         $a = (object)[
             'name' => get_string('aclassmate', 'local_annotator'),
-            'quote' => shorten_text($item->quoteexact, 80),
-            'reply' => shorten_text($reply->body, 200),
+            'quote' => anchor_validator::shorten($item->quoteexact, 80),
+            'reply' => anchor_validator::shorten($reply->body, 200),
             'url' => $url->out(false),
         ];
         if (get_config('local_annotator', 'showauthors') || has_capability('local/annotator:createprompts', $context, $sender)) {
@@ -99,8 +100,8 @@ final class notifier {
         $url = self::item_url($item);
         $a = (object)[
             'name' => $teacher ? fullname($teacher) : '',
-            'quote' => shorten_text($item->quoteexact, 80),
-            'prompt' => shorten_text($item->notebody, 200),
+            'quote' => anchor_validator::shorten($item->quoteexact, 80),
+            'prompt' => anchor_validator::shorten($item->notebody, 200),
             'url' => $url->out(false),
         ];
         // Only users who can actually reply, and only active enrolments.

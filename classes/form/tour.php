@@ -16,6 +16,7 @@
 
 namespace local_annotator\form;
 
+use local_annotator\local\anchoring\anchor_validator;
 use local_annotator\local\collaboration\tour_manager;
 
 defined('MOODLE_INTERNAL') || die();
@@ -95,10 +96,10 @@ class tour extends \moodleform {
                 )]
             );
             $label = ($item->visibility === 'prompt' ? '[' . get_string('teacherprompt', 'local_annotator') . '] ' : '')
-                . '“' . s(shorten_text($item->quoteexact, 120)) . '”';
+                . '“' . s(anchor_validator::shorten($item->quoteexact, 120)) . '”';
             $mform->addGroup($group, 'step_' . $item->id, $label, ' ', true);
             $mform->setType('step_' . $item->id . '[order]', PARAM_INT);
-            $mform->setType('step_' . $item->id . '[hint]', PARAM_TEXT);
+            $mform->setType('step_' . $item->id . '[hint]', PARAM_RAW);
         }
         $this->add_action_buttons();
     }

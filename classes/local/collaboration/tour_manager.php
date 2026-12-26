@@ -17,6 +17,7 @@
 namespace local_annotator\local\collaboration;
 
 use context_module;
+use local_annotator\local\anchoring\anchor_validator;
 use local_annotator\local\policy\effective_policy;
 use local_annotator\local\policy\policy_resolver;
 use stdClass;
@@ -114,7 +115,7 @@ final class tour_manager {
                 'tourid' => $tour->id,
                 'itemid' => (int)$step['itemid'],
                 'sortorder' => $order++,
-                'hint' => clean_param(\core_text::substr((string)($step['hint'] ?? ''), 0, 1000), PARAM_TEXT),
+                'hint' => \core_text::substr(anchor_validator::clean_text((string)($step['hint'] ?? '')), 0, 1000),
             ]);
         }
         $transaction->allow_commit();
@@ -158,7 +159,7 @@ final class tour_manager {
                 'pagekey' => $s->pagekey,
                 'pageurl' => $s->pageurl,
                 'hint' => $s->hint,
-                'quote' => shorten_text($s->quoteexact, 120),
+                'quote' => anchor_validator::shorten($s->quoteexact, 120),
             ];
         }
         $steps->close();

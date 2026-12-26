@@ -172,6 +172,7 @@ $string['errorlocked'] = 'This thread is locked.';
 $string['errornopermission'] = 'You are not allowed to do this.';
 $string['errornotavailable'] = 'Annotations are not available here.';
 $string['errornotetoolong'] = 'The note is too long. The limit is {$a} characters.';
+$string['errorquotetoolong'] = 'The selected passage is too long. The limit is {$a} characters.';
 $string['errorratelimit'] = 'You are posting very fast. Please wait a moment and try again.';
 $string['errorreadonly'] = 'The brainstorming session is read only at the moment.';
 $string['errortourscollab'] = 'Guided tours need collaborative brainstorming in this activity.';
