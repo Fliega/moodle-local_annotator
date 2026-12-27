@@ -204,6 +204,8 @@ the new ids on restore.
 - When a passage is rewritten completely, the highlight is shown as not found and is not moved to another passage.
 - In the Moodle App, a *Study notes* tab shows the learner's own highlights and notes. Highlighting in the app is not
   available.
+- A course reset keeps all highlights, notes and prompts. To remove them, set retention periods (for the whole site), delete the
+  activity, or delete them one by one: authors their own, moderators the shared ones.
 
 ## Roadmap
 
