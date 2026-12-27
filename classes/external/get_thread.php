@@ -92,7 +92,7 @@ class get_thread extends external_api {
     public static function reply_structure(): external_single_structure {
         return new external_single_structure([
             'id' => new external_value(PARAM_INT, 'Reply id'),
-            'authorname' => new external_value(PARAM_TEXT, 'Author'),
+            'authorname' => new external_value(PARAM_RAW, 'Author'),
             'bodyhtml' => new external_value(PARAM_RAW, 'Formatted reply'),
             'isown' => new external_value(PARAM_BOOL, 'Own reply'),
             'pending' => new external_value(PARAM_BOOL, 'Waiting for approval'),

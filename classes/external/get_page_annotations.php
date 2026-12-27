@@ -114,21 +114,21 @@ class get_page_annotations extends external_api {
             'blindlocked' => new external_value(PARAM_BOOL, 'Classmates hidden until the user shares'),
             'palette' => new external_multiple_structure(new external_single_structure([
                 'color' => new external_value(PARAM_ALPHA, 'Colour key'),
-                'label' => new external_value(PARAM_TEXT, 'Meaning'),
+                'label' => new external_value(PARAM_RAW, 'Meaning'),
             ])),
             'reactions' => new external_multiple_structure(new external_single_structure([
                 'type' => new external_value(PARAM_ALPHA, 'Reaction key'),
-                'label' => new external_value(PARAM_TEXT, 'Label'),
+                'label' => new external_value(PARAM_RAW, 'Label'),
             ])),
             'tours' => new external_multiple_structure(new external_single_structure([
                 'id' => new external_value(PARAM_INT, 'Tour id'),
-                'name' => new external_value(PARAM_TEXT, 'Name'),
+                'name' => new external_value(PARAM_RAW, 'Name'),
                 'steps' => new external_multiple_structure(new external_single_structure([
                     'itemid' => new external_value(PARAM_INT, 'Item id'),
                     'pagekey' => new external_value(PARAM_TEXT, 'Page key'),
                     'pageurl' => new external_value(PARAM_LOCALURL, 'Page url'),
-                    'hint' => new external_value(PARAM_TEXT, 'Teacher hint'),
-                    'quote' => new external_value(PARAM_TEXT, 'Short quote'),
+                    'hint' => new external_value(PARAM_RAW, 'Teacher hint'),
+                    'quote' => new external_value(PARAM_RAW, 'Short quote'),
                 ])),
             ])),
             'pendingcount' => new external_value(PARAM_INT, 'Notes waiting for approval in the course'),

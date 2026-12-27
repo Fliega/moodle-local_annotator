@@ -17,6 +17,7 @@
 namespace local_annotator\external;
 
 use core_external\external_api;
+use local_annotator\local\collaboration\tour_manager;
 use local_annotator\local\policy\policy_resolver;
 
 defined('MOODLE_INTERNAL') || die();
@@ -287,6 +288,46 @@ final class annotation_external_test extends \externallib_advanced_testcase {
         $this->assertFalse($result['error'], json_encode($result['exception'] ?? ''));
         $this->assertSame('shared', $result['data']['visibility']);
         $this->assertSame('yellow', $result['data']['color']);
+    }
+
+    /**
+     * Labels keep letters of every language.
+     */
+    public function test_labels_in_other_languages(): void {
+        $this->setUser($this->s1);
+        $item = $this->create('personal', 'first');
+        policy_resolver::reset_memo();
+        $result = update_annotation::execute($item['id'], null, null, '#Prüfung, ذاكرة 記憶 <b>x</b> n<30 exam-2');
+        $result = external_api::clean_returnvalue(update_annotation::execute_returns(), $result);
+        $this->assertSame('prüfung ذاكرة 記憶 bxb n30 exam-2', $result['labels']);
+    }
+
+    /**
+     * A "<" in a passage of a tour, in a hint or in the name of a person does not stop the page for everybody.
+     *
+     * @covers \local_annotator\local\collaboration\tour_manager
+     */
+    public function test_less_than_sign_in_texts(): void {
+        global $DB;
+        $DB->set_field('user', 'firstname', '<b>Ann</b>', ['id' => $this->teacher->id]);
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_annotator');
+        $steps = [];
+        for ($i = 0; $i < 3; $i++) {
+            $item = $generator->create_item([
+                'contextid' => $this->context->id, 'userid' => $this->teacher->id, 'visibility' => 'prompt',
+                'quoteexact' => 'significant (p<0.05) ' . str_repeat('and more ', 20),
+            ]);
+            $steps[] = ['itemid' => $item->id, 'hint' => 'Only for n<30'];
+        }
+        $this->setUser($this->teacher);
+        tour_manager::save($this->context, (object)['name' => 'Tour', 'active' => 1, 'steps' => $steps]);
+
+        $this->setUser($this->s1);
+        $page = $this->load();
+        $this->assertCount(3, $page['items']);
+        $this->assertStringContainsString('<b>Ann</b>', $page['items'][0]['authorname']);
+        $this->assertSame('Only for n<30', $page['tours'][0]['steps'][0]['hint']);
+        $this->assertStringStartsWith('significant (p<0.05) and', $page['tours'][0]['steps'][0]['quote']);
     }
 
     /**

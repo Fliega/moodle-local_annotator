@@ -22,7 +22,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Ajax from 'core/ajax';
+import {request} from 'local_annotator/request';
 
 /**
  * Calls one external function.
@@ -31,7 +31,7 @@ import Ajax from 'core/ajax';
  * @param {object} args
  * @returns {Promise}
  */
-const call = (methodname, args) => Ajax.call([{methodname: 'local_annotator_' + methodname, args}])[0];
+const call = (methodname, args) => request('local_annotator_' + methodname, args);
 
 export const getPage = (contextid, pagekey) => call('get_page_annotations', {contextid, pagekey});
 export const createAnnotation = (args) => call('create_annotation', args);

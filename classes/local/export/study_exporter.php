@@ -37,6 +37,9 @@ use stdClass;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class study_exporter {
+    /** @var string Letters that the usual font for PDF files does not have. */
+    private const OTHER_SCRIPTS = '/[\p{Arabic}\p{Thaana}\p{Gujarati}\p{Oriya}\p{Tamil}\p{Sinhala}\p{Thai}\p{Ethiopic}]/u';
+
     /**
      * Constructor.
      *
@@ -104,9 +107,6 @@ final class study_exporter {
         $pdf->setPrintHeader(false);
         $pdf->setPrintFooter(true);
         $pdf->SetMargins(15, 15, 15);
-        $pdf->SetFont('freesans', '', 10);
-        $pdf->AddPage();
-
         $html = '<h1 style="font-size:16pt">' . s(get_string(
             'cornelltitle',
             'local_annotator',
@@ -128,9 +128,40 @@ final class study_exporter {
             $html .= '</table><p><b>' . s(get_string('cornellsummary', 'local_annotator')) . '</b></p>'
                 . '<table cellpadding="20" border="0.3"><tr><td> </td></tr></table><br>';
         }
+        $html = self::printable($html);
+        $pdf->SetFont(self::pdf_font($pdf, $html), '', 10);
+        $pdf->AddPage();
         $pdf->writeHTML($html);
         $pdf->Output(clean_filename($this->filename('cornell') . '.pdf'), 'D');
         exit;
+    }
+
+    /**
+     * Chooses a font that has the letters of a text.
+     *
+     * @param \pdf $pdf
+     * @param string $html
+     * @return string
+     */
+    public static function pdf_font(\pdf $pdf, string $html): string {
+        global $CFG;
+        if (!empty($CFG->pdfexportfont)) {
+            return (string)array_key_first($pdf->get_export_fontlist());
+        }
+        return preg_match(self::OTHER_SCRIPTS, $html) ? 'freeserif' : 'freesans';
+    }
+
+    /**
+     * Shows a box for emojis and for Chinese, Japanese and Korean characters without a font of the site. The fonts of
+     * Moodle do not have them, and next to Arabic text the PDF library gives a warning.
+     *
+     * @param string $html
+     * @return string
+     */
+    public static function printable(string $html): string {
+        global $CFG;
+        $missing = empty($CFG->pdfexportfont) ? '\x{3400}-\x{9FFF}\x{AC00}-\x{D7A3}\x{E000}-\x{F8FF}' : '';
+        return preg_replace("/[{$missing}\\x{10000}-\\x{10FFFF}]/u", "\u{25A1}", $html) ?? $html;
     }
 
     /**

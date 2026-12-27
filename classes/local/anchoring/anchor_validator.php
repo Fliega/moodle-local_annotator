@@ -46,6 +46,7 @@ final class anchor_validator {
      * @param array $anchor Keys: exact, prefix, suffix, start, end, blockkey.
      * @return array Normalised anchor with the same keys.
      * @throws \invalid_parameter_exception When the anchor is unusable.
+     * @throws \moodle_exception When the quote is too long.
      */
     public static function validate(array $anchor): array {
         $max = min(self::ABSOLUTE_MAX_QUOTE, max(20, (int)(get_config('local_annotator', 'maxquote') ?: 2000)));
@@ -55,7 +56,7 @@ final class anchor_validator {
             throw new \invalid_parameter_exception('Empty quote');
         }
         if (\core_text::strlen($exact) > $max) {
-            throw new \invalid_parameter_exception('Quote too long');
+            throw new \moodle_exception('errorquotetoolong', 'local_annotator', '', $max);
         }
 
         $start = (int)($anchor['start'] ?? 0);
@@ -93,6 +94,21 @@ final class anchor_validator {
         $text = clean_param($text, $trim ? PARAM_RAW_TRIMMED : PARAM_RAW);
         $text = \core_text::convert($text, 'utf-8', 'utf-8');
         return (string)preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $text);
+    }
+
+    /**
+     * Shortens plain text at a word. The function shorten_text() of Moodle reads HTML and drops a "<".
+     *
+     * @param string $text
+     * @param int $length Maximum number of characters.
+     * @return string
+     */
+    public static function shorten(string $text, int $length): string {
+        if (\core_text::strlen($text) <= $length) {
+            return $text;
+        }
+        $short = \core_text::substr($text, 0, $length - 3);
+        return (preg_replace('/\s+\S*$/u', '', $short) ?: $short) . '...';
     }
 
     /**

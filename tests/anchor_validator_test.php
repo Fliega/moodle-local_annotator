@@ -62,6 +62,25 @@ final class anchor_validator_test extends \advanced_testcase {
     }
 
     /**
+     * A passage above the limit is refused with a message that names the limit.
+     */
+    public function test_quote_too_long(): void {
+        $this->resetAfterTest();
+        set_config('maxquote', 50, 'local_annotator');
+        $this->expectExceptionMessage(get_string('errorquotetoolong', 'local_annotator', 50));
+        anchor_validator::validate(['exact' => str_repeat('x', 51), 'start' => 0, 'end' => 51]);
+    }
+
+    /**
+     * Long texts are cut at a word, and a "<" in them stays.
+     */
+    public function test_shorten(): void {
+        $this->assertSame('p<0.05', anchor_validator::shorten('p<0.05', 80));
+        $this->assertSame('p<0.05 and...', anchor_validator::shorten('p<0.05 and further results', 18));
+        $this->assertSame('ααααα...', anchor_validator::shorten(str_repeat('α', 30), 8));
+    }
+
+    /**
      * Unusable anchors are rejected.
      *
      * @dataProvider invalid_provider
@@ -82,7 +101,6 @@ final class anchor_validator_test extends \advanced_testcase {
     public static function invalid_provider(): array {
         return [
             'empty' => [['exact' => '   ', 'start' => 0, 'end' => 1]],
-            'too long' => [['exact' => str_repeat('x', 51), 'start' => 0, 'end' => 51]],
             'negative' => [['exact' => 'abc', 'start' => -1, 'end' => 2]],
             'reversed' => [['exact' => 'abc', 'start' => 10, 'end' => 2]],
         ];

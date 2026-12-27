@@ -46,7 +46,7 @@ class update_annotation extends external_api {
             'id' => new external_value(PARAM_INT, 'Item id'),
             'color' => new external_value(PARAM_ALPHA, 'Colour', VALUE_DEFAULT, null, NULL_ALLOWED),
             'tag' => new external_value(PARAM_ALPHA, 'Tag', VALUE_DEFAULT, null, NULL_ALLOWED),
-            'labels' => new external_value(PARAM_TEXT, 'Labels', VALUE_DEFAULT, null, NULL_ALLOWED),
+            'labels' => new external_value(PARAM_RAW, 'Labels', VALUE_DEFAULT, null, NULL_ALLOWED),
             'note' => new external_value(PARAM_RAW, 'Note, plain text', VALUE_DEFAULT, null, NULL_ALLOWED),
             'visibility' => new external_value(PARAM_ALPHA, 'personal or shared', VALUE_DEFAULT, null, NULL_ALLOWED),
         ]);

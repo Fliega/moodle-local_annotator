@@ -2,6 +2,20 @@
 
 Maintained by [Fliega](https://github.com/Fliega).
 
+## 1.0.9 (2026-12-26)
+
+- Fixed: passages, notes and hints of a tour with a "<", such as "p<0.05", could not be saved or were cut. The drawer of
+  a page with such a note stayed empty.
+- Fixed: a note or reply was lost when saving failed, for example after the session had ended. The page was replaced by the
+  login page. The text now stays in its field and a message says why it was not saved.
+- Fixed: a note that was started while another one was saved was closed and lost.
+- Fixed: a double click could save a highlight or a reply twice.
+- Long pages with many highlights stay usable while the highlights are drawn. A page with 400 paragraphs and 400 notes was
+  blocked for almost three seconds.
+- The PDF of the study hub shows Arabic, Chinese and other scripts instead of question marks.
+- A passage that is too long is refused with a clear message.
+- On phones, the button "Margin Studio" lies below the open course index and the open block drawer. It covered their entries.
+
 ## 1.0.8 (2026-12-25)
 
 - Fixed: the workshop page ended with an error on Moodle 5.3 with debugging switched on.

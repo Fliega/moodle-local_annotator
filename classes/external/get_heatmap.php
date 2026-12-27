@@ -111,7 +111,7 @@ class get_heatmap extends external_api {
             ]),
             'groups' => new external_multiple_structure(new external_single_structure([
                 'id' => new external_value(PARAM_INT, 'Group id'),
-                'name' => new external_value(PARAM_TEXT, 'Group name'),
+                'name' => new external_value(PARAM_RAW, 'Group name'),
             ])),
             'groupid' => new external_value(PARAM_INT, 'Group shown'),
         ]);

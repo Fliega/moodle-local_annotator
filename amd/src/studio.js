@@ -73,6 +73,7 @@ export default class Studio {
         this.composer = null;
         this.drawer = null;
         this.launcher = null;
+        this.saving = new Set();
         this.rtf = new Intl.RelativeTimeFormat(document.documentElement.lang || undefined, {numeric: 'auto'});
     }
 
@@ -437,6 +438,12 @@ export default class Studio {
      * @returns {Promise<object|null>}
      */
     async save(fields, anchor) {
+        // A double click on a colour sends the same passage twice while the first reply is still on its way.
+        const key = JSON.stringify([fields.visibility, anchor]);
+        if (this.saving.has(key)) {
+            return null;
+        }
+        this.saving.add(key);
         const pending = new Pending('local_annotator/save');
         try {
             const item = await Repository.createAnnotation({
@@ -463,6 +470,7 @@ export default class Studio {
             Notification.exception(e);
             return null;
         } finally {
+            this.saving.delete(key);
             pending.resolve();
         }
     }
@@ -580,6 +588,24 @@ export default class Studio {
     async onDrawerSubmit(e) {
         e.preventDefault();
         const form = e.target;
+        // The second click of a double click must not post the note again.
+        if (form.dataset.busy) {
+            return;
+        }
+        form.dataset.busy = '1';
+        try {
+            await this.submitForm(form);
+        } finally {
+            delete form.dataset.busy;
+        }
+    }
+
+    /**
+     * Saves the composer or a reply. The text stays in the form when it could not be saved.
+     *
+     * @param {HTMLFormElement} form
+     */
+    async submitForm(form) {
         if (form.dataset.region === 'composerform' && this.composer) {
             const note = form.querySelector('[data-region="note"]').value;
             const labelsfield = form.querySelector('[data-region="labels"]');
@@ -591,16 +617,25 @@ export default class Studio {
                 if (c.visibility !== c.item.visibility) {
                     changes.visibility = c.visibility;
                 }
-                if (await this.update(c.item, changes)) {
-                    this.toast(this.str.saved);
+                if (!await this.update(c.item, changes)) {
+                    return;
                 }
+                this.toast(this.str.saved);
             } else {
-                await this.save({visibility: c.visibility, color: c.color, tag: c.tag, note, labels,
+                const saved = await this.save({visibility: c.visibility, color: c.color, tag: c.tag, note, labels,
                     blindfirst: blind && blind.checked}, this.pendingAnchor);
-                window.getSelection().removeAllRanges();
+                if (!saved) {
+                    return;
+                }
+                if (this.composer === c) {
+                    window.getSelection().removeAllRanges();
+                }
                 this.announce(this.str.saved);
             }
-            this.closeComposer();
+            // Another note may have been started while this one was saved.
+            if (this.composer === c) {
+                this.closeComposer();
+            }
         } else if (form.dataset.region === 'replyform') {
             const card = form.closest('.lannot-card');
             const item = this.items.get(parseInt(card.dataset.id, 10));

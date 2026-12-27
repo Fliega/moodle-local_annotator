@@ -570,7 +570,7 @@ final class annotation_manager {
         $words = preg_split('/[\s,;#]+/u', \core_text::strtolower($labels), -1, PREG_SPLIT_NO_EMPTY);
         $clean = [];
         foreach ($words as $word) {
-            $word = clean_param($word, PARAM_ALPHANUMEXT);
+            $word = (string)preg_replace('/[^\p{L}\p{M}\p{N}_-]+/u', '', $word);
             if ($word !== '') {
                 $clean[$word] = \core_text::substr($word, 0, 30);
             }

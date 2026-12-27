@@ -44,7 +44,7 @@ class create_annotation extends external_api {
             'visibility' => new external_value(PARAM_ALPHA, 'personal, shared, prompt or teacher'),
             'color' => new external_value(PARAM_ALPHA, 'Colour', VALUE_DEFAULT, 'yellow'),
             'tag' => new external_value(PARAM_ALPHA, 'Semantic tag', VALUE_DEFAULT, ''),
-            'labels' => new external_value(PARAM_TEXT, 'Personal labels', VALUE_DEFAULT, ''),
+            'labels' => new external_value(PARAM_RAW, 'Personal labels', VALUE_DEFAULT, ''),
             'note' => new external_value(PARAM_RAW, 'Note, plain text', VALUE_DEFAULT, ''),
             'blindfirst' => new external_value(PARAM_BOOL, 'Prompts: hide replies until answered', VALUE_DEFAULT, false),
             'anchor' => new external_single_structure([

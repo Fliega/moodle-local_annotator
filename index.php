@@ -25,6 +25,7 @@
 
 require(__DIR__ . '/../../config.php');
 
+use local_annotator\local\anchoring\anchor_validator;
 use local_annotator\local\collaboration\annotation_manager;
 use local_annotator\local\collaboration\notifier;
 use local_annotator\local\policy\policy_resolver;
@@ -36,7 +37,7 @@ $filters = [
     'cmid' => optional_param('cmid', 0, PARAM_INT),
     'color' => optional_param('color', '', PARAM_ALPHA),
     'tag' => optional_param('tag', '', PARAM_ALPHA),
-    'q' => trim(optional_param('q', '', PARAM_TEXT)),
+    'q' => optional_param('q', '', PARAM_RAW_TRIMMED),
 ];
 $page = optional_param('page', 0, PARAM_INT);
 $perpage = 40;
@@ -91,7 +92,7 @@ foreach ($items as $item) {
     $groups[$key]['items'][] = [
         'id' => $item->id,
         'color' => $item->color,
-        'exact' => shorten_text($item->quoteexact, 400),
+        'exact' => anchor_validator::shorten($item->quoteexact, 400),
         'notehtml' => trim((string)$item->notebody) !== ''
             ? format_text($item->notebody, (int)$item->noteformat, ['context' => $context]) : '',
         'hastag' => $item->tag !== '',
