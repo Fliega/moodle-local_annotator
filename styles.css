@@ -187,7 +187,8 @@ button.lannot-swatch:focus-visible {
 .lannot-launcher {
     position: fixed;
     bottom: 1.25rem;
-    z-index: 1022;
+    /* Below the drawers of Boost that lie over the page on phones (from 1020), above those beside the page (1015). */
+    z-index: 1018;
     display: inline-flex;
     align-items: center;
     gap: .4rem;

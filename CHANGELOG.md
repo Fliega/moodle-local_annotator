@@ -14,6 +14,7 @@ Maintained by [Fliega](https://github.com/Fliega).
   blocked for almost three seconds.
 - The PDF of the study hub shows Arabic, Chinese and other scripts instead of question marks.
 - A passage that is too long is refused with a clear message.
+- On phones, the button "Margin Studio" lies below the open course index and the open block drawer. It covered their entries.
 
 ## 1.0.8 (2026-12-25)
 

@@ -90,7 +90,7 @@ PDF export uses the TCPDF library that is part of Moodle. No additional PHP exte
 | What | How much, version 1.0.9 |
 | --- | --- |
 | Unit tests | 54 tests with 204 checks, on Moodle 5.3 with PostgreSQL and MariaDB |
-| Browser tests | 10 scenarios with 99 steps in Chrome on Moodle 5.3 |
+| Browser tests | 11 scenarios with 112 steps in Chrome on Moodle 5.3 |
 | Data | 120 learners in six separate groups, 619 notes, 600 replies, a page with 400 paragraphs, backup and two restores |
 | Roles | learner, two non-editing teachers with and without a group, teacher, administrator and a person outside of the course, also with ids of other people, a wrong session key and too long texts |
 | Changed pages | text added before a passage, a passage changed, the whole text replaced |

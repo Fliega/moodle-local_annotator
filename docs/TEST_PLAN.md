@@ -68,6 +68,8 @@ Cases marked (automatic) are also covered by a unit or browser test.
 - [ ] TP-23 Export flashcards, Markdown and PDF. "p<0.05" is complete in all three. A quote in Arabic or Chinese is readable
   in the PDF. (automatic)
 - [ ] TP-24 Delete a note with replies. It is gone for the others too.
+- [ ] TP-25 At 390 pixels, open the course index and then the block drawer. The button "Margin Studio" is behind them, and every
+  entry can be tapped. Close them and open the studio. (automatic)
 
 ## Text that changes after it was marked
 

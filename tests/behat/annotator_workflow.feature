@@ -46,6 +46,20 @@ Feature: Annotator governance, reading layer and study hub
     Then I should see "Select any text on this page to highlight it or add a note."
     And I should not see "Brainstorming" in the "#lannot-drawer" "css_element"
 
+  @javascript
+  Scenario: The button lies below the open course index of a phone
+    Given the following config values are set as admin:
+      | sitemode      | course   | local_annotator |
+      | coursedefault | personal | local_annotator |
+    And I log in as "student1"
+    And I change window size to "390x844"
+    And I am on the "Cognitive load" "page activity" page
+    When I click on "Open course index" "button"
+    Then the button of the Margin Studio should be covered
+    And I click on "Close course index" "button"
+    And I click on "Margin Studio" "button"
+    And I should see "Select any text on this page to highlight it or add a note."
+
   Scenario: Teacher switches the course to collaborative brainstorming
     Given the following config values are set as admin:
       | sitemode | course | local_annotator |

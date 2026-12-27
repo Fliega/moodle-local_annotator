@@ -158,4 +158,23 @@ class behat_local_annotator extends behat_base {
             throw new ExpectationException("Found $found of $type, not $count.", $this->getSession());
         }
     }
+
+    /**
+     * Checks that the button of the Margin Studio lies behind an open drawer of Moodle or its shade.
+     *
+     * @Then the button of the Margin Studio should be covered
+     */
+    public function the_button_should_be_covered(): void {
+        $this->spin(
+            fn() => $this->evaluate_script("(() => {
+                const button = document.querySelector('.lannot-launcher');
+                const box = button.getBoundingClientRect();
+                return box.width > 0
+                    && !button.contains(document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2));
+            })()"),
+            false,
+            behat_base::get_timeout(),
+            new ExpectationException('The button lies on the open drawer', $this->getSession())
+        );
+    }
 }
