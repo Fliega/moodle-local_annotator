@@ -627,10 +627,15 @@ export default class Studio {
                 if (!saved) {
                     return;
                 }
-                window.getSelection().removeAllRanges();
+                if (this.composer === c) {
+                    window.getSelection().removeAllRanges();
+                }
                 this.announce(this.str.saved);
             }
-            this.closeComposer();
+            // Another note may have been started while this one was saved.
+            if (this.composer === c) {
+                this.closeComposer();
+            }
         } else if (form.dataset.region === 'replyform') {
             const card = form.closest('.lannot-card');
             const item = this.items.get(parseInt(card.dataset.id, 10));

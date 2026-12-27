@@ -88,6 +88,21 @@ Feature: Annotator governance, reading layer and study hub
     Then the field "Note" matches value "A long thought"
 
   @javascript
+  Scenario: A note that was started while another one is saved stays open
+    Given the following config values are set as admin:
+      | sitemode      | course   | local_annotator |
+      | coursedefault | personal | local_annotator |
+    And the following "local_annotator > notes" exist:
+      | user     | activity | quoteexact     | notebody     |
+      | student1 | page1    | Working memory | First note   |
+      | student1 | page1    | Cognitive      | Second note  |
+    And I am on the "Cognitive load" "page activity" page logged in as "student1"
+    And I click on "Margin Studio" "button"
+    And I click on "Edit" "button" in the "#lannot-drawer" "css_element"
+    When I save the note and write "A new thought" in the note "Second note" before the reading layer has the reply
+    Then the field "Note" matches value "A new thought"
+
+  @javascript
   Scenario: A double click on a colour saves one highlight
     Given the following config values are set as admin:
       | sitemode      | course   | local_annotator |

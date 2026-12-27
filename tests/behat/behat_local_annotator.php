@@ -70,6 +70,38 @@ class behat_local_annotator extends behat_base {
     }
 
     /**
+     * Saves the open note and begins to edit another one before the server has answered.
+     *
+     * @When I save the note and write :text in the note :quote before the reading layer has the reply
+     * @param string $text Text of the new note.
+     * @param string $quote Text of the card to edit.
+     */
+    public function i_save_and_edit_another(string $text, string $quote): void {
+        $text = json_encode($text);
+        $quote = json_encode($quote);
+        $this->execute_script("(() => {
+            const original = window.fetch;
+            window.fetch = async(...args) => {
+                await new Promise((resolve) => setTimeout(resolve, 3000));
+                return original(...args);
+            };
+            const drawer = document.querySelector('#lannot-drawer');
+            const form = drawer.querySelector('[data-region=\"composerform\"]');
+            form.requestSubmit();
+            [...drawer.querySelectorAll('.lannot-card')].find((card) => card.textContent.includes($quote))
+                .querySelector('[data-action=\"edit\"]').click();
+            const wait = setInterval(() => {
+                const next = drawer.querySelector('[data-region=\"composerform\"]');
+                if (next && next !== form) {
+                    clearInterval(wait);
+                    next.querySelector('[data-region=\"note\"]').value = $text;
+                }
+            }, 50);
+        })()");
+        $this->getSession()->wait(5000, 'false');
+    }
+
+    /**
      * Clicks twice without waiting for the reply of the server.
      *
      * @When I click twice on :button in the reading layer

@@ -104,6 +104,7 @@ Mark "(p<0.05, n<30)" and "a few more words" in "Short text" as `an_s7`, then ed
   page does not change to the login page. (automatic)
 - [ ] TP-61 Switch the network off and save a reply. The text stays, and it is saved after the network is back.
 - [ ] TP-62 Slow the network down to 8 seconds per request and click *Save changes* twice. One note is stored.
+- [ ] TP-65 Slow the network down, save a note and at once edit another one. The second note stays open with its text. (automatic)
 - [ ] TP-63 Mark a passage that is longer than the limit. A message names the limit.
 - [ ] TP-64 Hide the activity while `an_s7` has it open. Saving is refused, the study hub no longer links to the page.
 

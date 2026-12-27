@@ -8,6 +8,7 @@ Maintained by [Fliega](https://github.com/Fliega).
   a page with such a note stayed empty.
 - Fixed: a note or reply was lost when saving failed, for example after the session had ended. The page was replaced by the
   login page. The text now stays in its field and a message says why it was not saved.
+- Fixed: a note that was started while another one was saved was closed and lost.
 - Fixed: a double click could save a highlight or a reply twice.
 - Long pages with many highlights stay usable while the highlights are drawn. A page with 400 paragraphs and 400 notes was
   blocked for almost three seconds.
