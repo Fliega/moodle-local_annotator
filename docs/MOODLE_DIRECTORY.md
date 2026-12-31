@@ -10,43 +10,22 @@ Social annotation for Moodle 5.0 to 5.3: students highlight text in pages, books
 
 ## Description
 
-"I don't understand the bit on page 3, in the second paragraph, about the railway." A post like this is in every reading forum. Three people answer, two of them mean another paragraph, and the text itself is in a different window.
+`Local plugin` `local/annotator`
 
-With Annotator the question sits on the sentence. Students select a passage in a Moodle page or book, choose a colour and write their note beside it. They can keep it to themselves or share it with the course. It is a plugin for courses in which people really have to read: history, law, literature, or a long lab manual.
+Students mark a sentence on a Moodle page and write their question right beside it. Annotator is for courses in which people have to read closely. It needs no other plugin, and an administrator switches it on.
 
-**Who sees what I write?**
+**Highlights**
 
-This is the first thing students will ask. A private note is for its author only. The teacher cannot open it either. A shared note is seen by the course, or by the own group if the course has separate groups. The other students can also be shown as "Classmate" instead of by name; teachers always see the names on shared notes.
+- **Highlights**: five colours, each with a meaning, in pages, books, lessons, forums and wikis
+- **Private or shared**: a private note is for its author only; a shared one starts a discussion
+- **Think first**: students see the answers of others only after writing their own
+- **Heatmap**: the passages that most people marked or found confusing, without names
+- **Reading tours**: lead a class through 3 to 15 passages in your order
+- **Workshop board**: sort shared notes from several texts, for example into open questions and counter-arguments
+- **Study hub**: each student finds all own notes, and takes them along as flashcards or Cornell notes
+- **Out of exams**: quizzes and Safe Exam Browser pages are always left out
 
-**A chapter for Thursday**
-
-You assign a chapter of six pages about the first railways. On one sentence, "The line paid for itself within four years", you place a question: who paid, and who earned? You switch on "think first".
-
-The first student writes an answer. The second one opens the page and sees your question, but no answers yet. Only after writing something of their own do they see what the others think. So on Thursday you have 25 answers instead of one answer and 24 times "I agree".
-
-Before the lesson you open the heatmap. It shows which passages were marked most often, without names, and only where at least three students marked something. If half the class has marked the paragraph about bonds, you know where to begin.
-
-**After the reading**
-
-Each student has a study hub in the course with all their highlights. They can take them along as flashcards for Anki or Quizlet, or as Cornell notes in a PDF. A class can also sort shared notes from several texts on a board, for example into open questions and counter-arguments. For a difficult text you can make a tour that leads through 3 to 15 passages in your order.
-
-**What about exams?**
-
-Quizzes, the question bank and pages shown in Safe Exam Browser are always left out. You do not have to set anything for that.
-
-**It is quiet after the installation**
-
-Nothing changes in any course until you allow it. Open Site administration > Plugins > Local plugins > Annotator & Brainstorming Studio > Setup assistant and set the site mode to "Course controlled". Then each teacher decides under More > Annotator settings: off, personal notes only, or collaborative. Moodle 5.0 is the oldest version it runs on. You do not need any other plugin.
-
-**What cannot be marked**
-
-Pictures, embedded PDF files, and content that a script adds later, such as some H5P. If you change a text, the notes usually find their passage again. If you rewrite the passage completely, the note is kept and shown as not found. In the Moodle App students can read their own notes, but not mark anything. I have not tried Safari or a screen reader yet.
-
-**Before you tell the students "nobody sees it"**
-
-Private highlights are counted in the heatmap, as a number, without the note and without a name. If you would rather not have that, an administrator can switch it off.
-
-Notes stay in the database of your Moodle until the course or the account is deleted, or until a retention period you set has passed. Resetting a course does not remove them. The Privacy API exports and deletes them, and no text goes to another service.
+*Limits: In the Moodle app, notes can be read but not written. Not yet tried in Safari or with a screen reader.*
 
 ## Pictures
 
