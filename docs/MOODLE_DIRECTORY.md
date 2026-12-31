@@ -10,7 +10,7 @@ Social annotation for Moodle 5.0 to 5.3: students highlight text in pages, books
 
 ## Description
 
-`Local plugin` `local/annotator`
+`Local plugin [local/annotator]`
 
 Students mark a sentence on a Moodle page and write their question right beside it. Annotator is for courses in which people have to read closely. It needs no other plugin, and an administrator switches it on.
 
