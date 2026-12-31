@@ -1,4 +1,4 @@
-# Listing for the Moodle plugins directory
+# Listing for the Moodle Marketplace
 
 ## Name
 
@@ -6,60 +6,58 @@ Annotator & Brainstorming Studio: highlights and notes
 
 ## Short summary
 
-Social annotation for Moodle 5.0 to 5.3: students highlight text in pages, books, lessons, forums and wikis, keep private notes or discuss a passage with their group. Teachers add prompts, reading tours and a heatmap.
+Social annotation for Moodle 5.0 to 5.3: students highlight text in pages, books, lessons, forums and wikis, keep private notes or discuss a passage with their group. Teachers add questions, reading tours and a heatmap.
 
 ## Description
 
-A teacher assigns a chapter and opens a forum for questions. The posts say "in the third paragraph" or "the part about costs", and nobody finds the place. How closely the chapter was read, and where people got stuck, remains a guess.
+"I don't understand the bit on page 3, in the second paragraph, about the railway." A post like this is in every reading forum. Three people answer, two of them mean another paragraph, and the text itself is in a different window.
 
-With Annotator & Brainstorming Studio, the note sits on the sentence it is about. Students select text in a Moodle page, choose a colour and write. The teacher decides whether these notes stay personal or become a discussion.
+With Annotator the question sits on the sentence. Students select a passage in a Moodle page or book, choose a colour and write their note beside it. They can keep it to themselves or share it with the course. It is a plugin for courses in which people really have to read: history, law, literature, or a long lab manual.
 
-### Reading and studying
+**Who sees what I write?**
 
-- Five highlight colours with a meaning each, for example key concept, evidence or question
-- Private notes with labels, which other users cannot read in the plugin, including teachers
-- A study hub in each course that collects all highlights, with filters and a link back to the passage
-- Export as flashcards for Anki and Quizlet, or as Cornell notes in Markdown or PDF
-- Highlights that find their passage again after small edits to the text
+This is the first thing students will ask. A private note is for its author only. The teacher cannot open it either. A shared note is seen by the course, or by the own group if the course has separate groups. The other students can also be shown as "Classmate" instead of by name; teachers always see the names on shared notes.
 
-### Discussing a text in class
+**A chapter for Thursday**
 
-- Teachers place a prompt on a passage. With "think first", students see the replies of others only after they have answered.
-- Shared notes can be answered, and four reactions are available, such as "Same question".
-- A guided tour leads through 3 to 15 passages in a fixed order, with a hint at each stop.
-- The brainstorming workshop collects shared notes from several readings on a board, where they are sorted into themes.
-- A heatmap shows which passages are marked often or cause confusion. It shows counts and no names.
-- Shared notes can wait for approval, and a discussion can be limited to a time window.
+You assign a chapter of six pages about the first railways. On one sentence, "The line paid for itself within four years", you place a question: who paid, and who earned? You switch on "think first".
 
-### Off until you allow it
+The first student writes an answer. The second one opens the page and sees your question, but no answers yet. Only after writing something of their own do they see what the others think. So on Thursday you have 25 answers instead of one answer and 24 times "I agree".
 
-After installation, nothing appears in courses. Administrators choose for the site: off, personal notes only, or course controlled. Teachers then choose for their course and for single activities. Quizzes, the question bank and grading pages are always excluded.
+Before the lesson you open the heatmap. It shows which passages were marked most often, without names, and only where at least three students marked something. If half the class has marked the paragraph about bonds, you know where to begin.
 
-By default, students can highlight, share, reply and export their own notes. Teachers and non-editing teachers can also write prompts, moderate and open the heatmap. The settings of a course are changed by editing teachers and managers. With separate groups, students see the shared notes of their own group and of teachers, unless the course allows sharing across groups.
+**After the reading**
 
-### Privacy by configuration
+Each student has a study hub in the course with all their highlights. They can take them along as flashcards for Anki or Quizlet, or as Cornell notes in a PDF. A class can also sort shared notes from several texts on a board, for example into open questions and counter-arguments. For a difficult text you can make a tour that leads through 3 to 15 passages in your order.
 
-Highlights, notes, replies and reactions are stored in the database of your Moodle site and are not sent to other services. The Moodle Privacy API covers export and deletion. Separate retention periods can be set for private, shared and teaching notes. By default, notes are kept until the course or the user is deleted.
+**What about exams?**
 
-Two settings deserve a decision before you start. Private highlights are counted in the heatmap by default, without names or note text, and this can be switched off. A passage appears in the heatmap only when at least three students have marked it, and you can change this number. Students can also be shown as "Classmate" to each other, while teachers always see the names on shared notes.
+Quizzes, the question bank and pages shown in Safe Exam Browser are always left out. You do not have to set anything for that.
 
-### From installation to the first reading
+**It is quiet after the installation**
 
-1. Install the plugin and complete the upgrade.
-2. Open Site administration > Plugins > Local plugins > Annotator & Brainstorming Studio > Setup assistant. It has four steps and checks the configuration.
-3. Set the site mode to Course controlled.
-4. In a course, open More > Annotator settings and select Collaborative brainstorming or Personal notes only.
-5. Open a page or book and select a sentence. The Margin Studio button opens the notes at the side.
+Nothing changes in any course until you allow it. Open Site administration > Plugins > Local plugins > Annotator & Brainstorming Studio > Setup assistant and set the site mode to "Course controlled". Then each teacher decides under More > Annotator settings: off, personal notes only, or collaborative. Moodle 5.0 is the oldest version it runs on. You do not need any other plugin.
 
-### Where it works, and where it does not
+**What cannot be marked**
 
-Pages, books, lessons, forums, glossaries, wikis and the course page are included. Other types, such as assignment descriptions and folders, can be added in the settings.
+Pictures, embedded PDF files, and content that a script adds later, such as some H5P. If you change a text, the notes usually find their passage again. If you rewrite the passage completely, the note is kept and shown as not found. In the Moodle App students can read their own notes, but not mark anything. I have not tried Safari or a screen reader yet.
 
-- Text can be marked, but not images or embedded PDF files.
-- Content that is loaded later by JavaScript, such as some H5P content, cannot be annotated.
-- If a passage is rewritten completely, the note is kept and shown as not found.
-- In the Moodle App, students can read their own notes, but cannot highlight.
-- No other plugin is needed. It is tested on PostgreSQL and MariaDB.
+**Before you tell the students "nobody sees it"**
+
+Private highlights are counted in the heatmap, as a number, without the note and without a name. If you would rather not have that, an administrator can switch it off.
+
+Notes stay in the database of your Moodle until the course or the account is deleted, or until a retention period you set has passed. Resetting a course does not remove them. The Privacy API exports and deletes them, and no text goes to another service.
+
+## Pictures
+
+The first picture is the header drawing of the README as a still PNG. The others are screenshots of a running Moodle, in this order:
+
+1. Annotator. On a course page, the sentence The railway explains why the first town became the richer one is highlighted. The teacher asks: Does it? You answer first, then you see the answers of Tariq and Lena.
+2. A learner has selected a sentence on a Moodle page. A small box offers five colours, labels such as Key concept, Question and Confused, and the choice between a private note and sharing it.
+3. The page with its highlights, and beside it the shared notes: the teacher asks a question about one sentence, two learners have answered, and there is a field for a reply.
+4. The heatmap for teachers: the passage that most learners marked as confusing is red, with 14 highlights and 12 confused flags. Only counts are shown, no names.
+5. The brainstorming workshop of the course: shared notes sorted into columns such as Key takeaways, Counter-arguments and Open questions.
+6. The study hub of a learner: all own highlights and notes of the course with search, filters, a link back to each passage, and downloads as flashcards or Cornell notes.
 
 ## Tags
 
