@@ -17,14 +17,14 @@
  * Entry point called by the footer hook on eligible reading pages.
  *
  * @module     local_annotator/main
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Notification from 'core/notification';
 import Pending from 'core/pending';
 import * as Repository from 'local_annotator/repository';
+import {prepare, tell} from 'local_annotator/request';
 import Studio from 'local_annotator/studio';
 
 /**
@@ -48,6 +48,7 @@ export const init = async(config) => {
     document.body.dataset.lannotReady = '1';
     const pending = new Pending('local_annotator/main:init');
     try {
+        await prepare();
         const data = await Repository.getPage(config.contextid, config.pagekey);
         if (data.policy.mode === 'disabled') {
             return;
@@ -56,7 +57,7 @@ export const init = async(config) => {
         const studio = new Studio(config, root, data);
         await studio.start();
     } catch (e) {
-        Notification.exception(e);
+        tell(e);
     } finally {
         pending.resolve();
     }

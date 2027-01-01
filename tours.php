@@ -18,7 +18,7 @@
  * Guided reading tours of an activity: list, create, edit, delete.
  *
  * @package    local_annotator
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -110,7 +110,7 @@ if ($tours) {
     foreach ($tours as $tour) {
         $count = $DB->count_records('local_annotator_toursteps', ['tourid' => $tour->id]);
         $table->data[] = [
-            format_string($tour->name),
+            s($tour->name),
             $count,
             $tour->active ? get_string('active', 'local_annotator') : get_string('inactive', 'local_annotator'),
             html_writer::link(

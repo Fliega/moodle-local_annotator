@@ -38,11 +38,12 @@ The script switches the site mode to *Course controlled* and creates one course.
 |---|---|---|
 | Unit tests | `vendor/bin/phpunit --testsuite local_annotator_testsuite` | no failures |
 | One test | `vendor/bin/phpunit --filter test_quote_too_long` | no failures |
+| JavaScript tests, in the folder of the plugin, Node.js 22.15 or later | `node --test 'tests/js/*.test.mjs'` | `fail 0` |
 | Browser tests | `php admin/tool/behat/cli/run.php --tags=@local_annotator` | all scenarios pass |
 | Style | `moodle-plugin-ci phpcs --max-warnings 0 local/annotator` | no output |
 | JavaScript and styles | `npx grunt amd stylelint` in the plugin | no changes in `amd/build` |
 
-Cases marked (automatic) are also covered by a unit or browser test.
+Cases marked (automatic) are also covered by a unit, JavaScript or browser test.
 
 ## Short round
 
@@ -71,6 +72,12 @@ Cases marked (automatic) are also covered by a unit or browser test.
 - [ ] TP-25 At 390 pixels, open the course index and then the block drawer. The button "Margin Studio" is behind them, and every
   entry can be tapped. Close them and open the studio. (automatic)
 
+- [ ] TP-26 Write half a note, press Escape, open an older note, then select the first passage again. The half note is there. The
+  cross of the form throws it away. (automatic)
+- [ ] TP-27 Begin a reply under *Brainstorming*, then mark a passage on the page. The reply is still in its field. (automatic)
+- [ ] TP-28 Double-click a reaction. It is counted once and stays after a reload. (automatic)
+- [ ] TP-29 Write a page with an emoji, 31 letters and a word, and mark the word. It is saved. (automatic)
+
 ## Text that changes after it was marked
 
 Mark "(p<0.05, n<30)" and "a few more words" in "Short text" as `an_s7`, then edit the page as `an_teacher`.
@@ -91,6 +98,14 @@ Mark "(p<0.05, n<30)" and "a few more words" in "Short text" as `an_s7`, then ed
 - [ ] TP-44 Export the summary as CSV and JSON. Names and quotes are complete, `=1+1` in a note does not become a formula.
 - [ ] TP-45 `an_tutor` sees the notes of the second group, `an_nogroup` only those of the teachers.
 
+- [ ] TP-46 Create the group "A lunch table" without *Show group in dropdown menu for activities in group mode* and put `an_s2` and
+  `an_s13` of different groups into it. A new shared note of `an_s2` reaches the own group only, and the heatmap does not offer the
+  lunch table. (automatic)
+- [ ] TP-47 Put a word on the word list and share "p<" followed by this word. The note waits for approval. (automatic)
+- [ ] TP-48 Add a board column "Significant (p<0.05)", then rename it. The dialogue begins with the full name. (automatic)
+- [ ] TP-49 In the heatmap, change the group twice, quickly, on a slow network. The figures belong to the group that is shown.
+  (automatic)
+
 ## Refused access
 
 - [ ] TP-50 As a learner, open `course_settings.php`, `tours.php` and `setup.php`. All refuse.
@@ -100,20 +115,32 @@ Mark "(p<0.05, n<30)" and "a few more words" in "Short text" as `an_s7`, then ed
 - [ ] TP-53 Call `local_annotator_create_annotation` with a wrong session key and with a note of 100,000 characters. Both
   refuse, nothing is stored.
 
+- [ ] TP-54 As `an_tutor`, call `local_annotator_get_heatmap` and the CSV export of the heatmap with a discussion of another group. Both
+  refuse. (automatic, without the export)
+- [ ] TP-55 Take a learner with a shared note out of the course, then reply to the note. The learner gets no message. (automatic)
+
 ## Failures
 
 - [ ] TP-60 Write a note, end the session in a second tab, then save. A message appears, the text stays in the field and the
   page does not change to the login page. (automatic)
-- [ ] TP-61 Switch the network off and save a reply. The text stays, and it is saved after the network is back.
+- [ ] TP-61 Empty the cache of the browser, open the page, switch the network off and save a reply. The message appears without a
+  connection, the text stays, and it is saved after the network is back.
+- [ ] TP-66 After TP-60, log in again in the second tab and save in the first one. The note is stored. Log in as somebody else instead:
+  nothing is stored in the name of this person. (automatic)
+- [ ] TP-67 Start a tour through two chapters of a book, delete the second chapter and press *Next* as `an_teacher`. The page does not
+  reload again and again. (automatic)
 - [ ] TP-62 Slow the network down to 8 seconds per request and click *Save changes* twice. One note is stored.
 - [ ] TP-65 Slow the network down, save a note and at once edit another one. The second note stays open with its text. (automatic)
 - [ ] TP-63 Mark a passage that is longer than the limit. A message names the limit.
-- [ ] TP-64 Hide the activity while `an_s7` has it open. Saving is refused, the study hub no longer links to the page.
+- [ ] TP-64 Hide the activity while `an_s7` has it open. Saving is refused. The study hub neither shows nor
+  counts the note. (automatic)
 
 ## Copies and deletion
 
 - [ ] TP-70 Back up ANNO with user data and restore it twice as new courses. Each copy has all notes, replies, reactions, the
   tour with five stops and the columns of the board. (automatic)
+- [ ] TP-74 Mark a passage in the second chapter of a book, delete the book and take it back from the recycle bin. The mark is on its
+  chapter, and *Jump to passage* opens it. (automatic)
 - [ ] TP-71 Export the personal data of `an_s5`. Notes, private notes and replies are complete.
 - [ ] TP-72 Delete the personal data of `an_s5` in the course. The notes are gone, those of the others stay. (automatic)
 - [ ] TP-73 Give `an_s2` and `an_s13` a new group, share a note there as `an_s2` and delete the group. The author, teachers of

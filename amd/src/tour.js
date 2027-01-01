@@ -21,7 +21,7 @@
  * the tour then simply works within the current page.
  *
  * @module     local_annotator/tour
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -104,7 +104,7 @@ export default class Tour {
         }
         this.current = this.tours.find((t) => t.id === saved.tourid) || null;
         if (this.current) {
-            this.go(saved.step);
+            this.go(saved.step, !saved.moved);
         }
     }
 
@@ -112,14 +112,16 @@ export default class Tour {
      * Moves to a step, navigating to another sub page when needed.
      *
      * @param {number} step
+     * @param {boolean} [move] False right after a move: when the page does not open, it must not be tried for ever.
      * @returns {Promise}
      */
-    async go(step) {
+    async go(step, move = true) {
         const steps = this.current.steps;
         this.step = Math.max(0, Math.min(step, steps.length - 1));
         const target = steps[this.step];
-        this.store();
-        if (target.pagekey !== this.studio.config.pagekey && target.pageurl) {
+        const leave = move && target.pagekey !== this.studio.config.pagekey && target.pageurl !== '';
+        this.store(leave);
+        if (leave) {
             window.location.href = Config.wwwroot + target.pageurl + '#lannot-' + target.itemid;
             return;
         }
@@ -185,11 +187,13 @@ export default class Tour {
 
     /**
      * Saves progress.
+     *
+     * @param {boolean} moved Whether the page is left for the step.
      */
-    store() {
+    store(moved) {
         try {
             window.sessionStorage.setItem(KEY + this.studio.config.contextid,
-                JSON.stringify({tourid: this.current.id, step: this.step}));
+                JSON.stringify({tourid: this.current.id, step: this.step, moved}));
         } catch {
             // Storage unavailable: the tour still works on this page.
         }

@@ -25,7 +25,7 @@ use local_annotator\local\policy\policy_resolver;
  *
  * @package    local_annotator
  * @category   test
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \local_annotator\local\collaboration\board_manager
@@ -133,5 +133,30 @@ final class board_manager_test extends \advanced_testcase {
         board_manager::ensure_default_columns($other->id);
         board_manager::ensure_default_columns($other->id);
         $this->assertEquals(4, $DB->count_records('local_annotator_boardcols', ['courseid' => $other->id]));
+    }
+
+    /**
+     * The name of a column stays as it was typed, on the board and in the export.
+     */
+    public function test_name_with_less_than_sign(): void {
+        $this->resetAfterTest();
+        policy_resolver::reset_memo();
+        set_config('sitemode', policy_resolver::SITE_COURSE, 'local_annotator');
+        set_config('coursedefault', policy_resolver::MODE_COLLAB, 'local_annotator');
+        $course = $this->getDataGenerator()->create_course();
+        $this->setUser($this->getDataGenerator()->create_and_enrol($course, 'editingteacher'));
+        $_POST['sesskey'] = sesskey();
+        $id = 0;
+        foreach ([['create', 'Significant (p<0.05) & open'], ['rename', '  n<30, "small" 🙂 ']] as [$action, $name]) {
+            policy_resolver::reset_memo();
+            $result = external_api::call_external_function('local_annotator_board_column', [
+                'courseid' => $course->id, 'action' => $action, 'columnid' => $id, 'name' => $name,
+            ]);
+            $this->assertFalse($result['error'], json_encode($result['exception'] ?? ''));
+            $id = $result['data']['id'];
+            $context = \context_course::instance($course->id);
+            $columns = board_manager::load(policy_resolver::resolve($context), $context, 0)['columns'];
+            $this->assertSame(trim($name), $columns[0]['name']);
+        }
     }
 }

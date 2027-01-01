@@ -18,7 +18,7 @@
  * Course Study Hub: every own highlight and note of a course in one searchable notebook.
  *
  * @package    local_annotator
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -55,7 +55,8 @@ if ($scope === 'teaching' && !$policy->can_teachernotes()) {
 $filters['color'] = in_array($filters['color'], annotation_manager::COLORS, true) ? $filters['color'] : '';
 $filters['tag'] = in_array($filters['tag'], annotation_manager::TAGS, true) ? $filters['tag'] : '';
 
-$urlparams = array_filter(['id' => $courseid, 'scope' => $scope === 'mine' ? null : $scope] + $filters);
+$given = static fn($value) => $value !== null && $value !== '' && $value !== 0;
+$urlparams = array_filter(['id' => $courseid, 'scope' => $scope === 'mine' ? null : $scope] + $filters, $given);
 $url = new moodle_url('/local/annotator/index.php', $urlparams);
 $PAGE->set_url($url);
 $PAGE->set_context($context);
@@ -142,7 +143,7 @@ if ($policy->can_export()) {
             'label' => get_string($string, 'local_annotator'),
             'url' => (new moodle_url(
                 '/local/annotator/export.php',
-                array_filter(['id' => $courseid, 'format' => $format, 'scope' => $scope, 'sesskey' => sesskey()] + $filters)
+                array_filter(['id' => $courseid, 'format' => $format, 'scope' => $scope, 'sesskey' => sesskey()] + $filters, $given)
             ))
                 ->out(false),
         ];

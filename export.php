@@ -18,7 +18,7 @@
  * Export endpoint for study material, workshop summaries and heatmaps.
  *
  * @package    local_annotator
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -32,6 +32,7 @@ use local_annotator\local\collaboration\heatmap_analyzer;
 use local_annotator\local\export\study_exporter;
 use local_annotator\local\policy\context_guard;
 use local_annotator\local\policy\group_scope;
+use local_annotator\local\policy\page_access;
 use local_annotator\local\policy\policy_resolver;
 use local_annotator\local\study_query;
 
@@ -101,13 +102,17 @@ switch ($format) {
             throw new moodle_exception('errornopermission', 'local_annotator');
         }
         context_guard::require_eligible_context($itemcontext);
+        if ($itemcontext instanceof context_module) {
+            require_login($course, false, get_fast_modinfo($course)->get_cm($itemcontext->instanceid));
+        }
+        $pagekey = required_param('pagekey', PARAM_TEXT);
         $itempolicy = policy_resolver::resolve($itemcontext);
-        if (!$itempolicy->can_view_heatmap()) {
+        if (!$itempolicy->can_view_heatmap() || !page_access::can_read($itemcontext, $pagekey, (int)$USER->id)) {
             throw new moodle_exception('errornopermission', 'local_annotator');
         }
         $data = heatmap_analyzer::for_page(
             $itemcontext,
-            required_param('pagekey', PARAM_TEXT),
+            $pagekey,
             group_scope::own_groups($itempolicy, $itemcontext, (int)$USER->id)
         );
         $ids = array_column($data['blocks'], 'sampleid');

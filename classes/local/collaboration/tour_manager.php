@@ -30,7 +30,7 @@ use stdClass;
  * a note can become private later or belong to a group the reader is not in.
  *
  * @package    local_annotator
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -92,7 +92,7 @@ final class tour_manager {
             'courseid' => $courseid,
             'cmid' => $cmid,
             'contextid' => $context->id,
-            'name' => clean_param(\core_text::substr((string)$data->name, 0, 255), PARAM_TEXT),
+            'name' => \core_text::substr(anchor_validator::clean_text((string)$data->name), 0, 255),
             'intro' => (string)($data->intro ?? ''),
             'introformat' => (int)($data->introformat ?? FORMAT_HTML),
             'active' => empty($data->active) ? 0 : 1,
@@ -170,7 +170,7 @@ final class tour_manager {
             }
             $out[] = [
                 'id' => (int)$tour->id,
-                'name' => format_string($tour->name, true, ['escape' => false]),
+                'name' => $tour->name,
                 'steps' => $bytour[$tour->id],
             ];
         }

@@ -22,7 +22,7 @@
  * required. From 5.1 the plugin lives under public/local/annotator.
  *
  * @package    local_annotator
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -30,8 +30,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_annotator';
-$plugin->version   = 2026122600;
-$plugin->release   = '1.0.9';
+$plugin->version   = 2027010100;
+$plugin->release   = '1.0.10';
 $plugin->requires  = 2025041400; // Moodle 5.0.
 $plugin->supported = [500, 503];
 $plugin->maturity  = MATURITY_STABLE;

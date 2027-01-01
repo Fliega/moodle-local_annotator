@@ -1,6 +1,30 @@
 # Changelog
 
-Maintained by [Fliega](https://github.com/Fliega).
+Maintained by [Fliega](http://fliega.com).
+
+## 1.0.10 (2027-01-01)
+
+- Fixed: groups that are only for messages separated people like other groups. A shared note could be filed under such a group: its
+  members read it, the own group did not. Stored notes of this kind are shown to the right people now.
+- Fixed: a tutor could call up the heatmap of a forum discussion of another group.
+- Fixed: authors who had left the course, or could no longer open the activity, still got replies by message. Prompts are no longer
+  announced when the shared layer was switched off before the messages are sent.
+- Fixed: an activity that came back from the recycle bin, or was copied alone, had its notes on the old chapters and discussions, where
+  nobody could see them, and links to the deleted activity.
+- Fixed: when the author of a note was missing in a restored course, the replies to it appeared below another note.
+- Fixed: a passage next to an emoji could not be saved in some places.
+- Fixed: the word list for approval did not see words after a "<".
+- Fixed: the name of a board column or a tour with a "<", such as "p<0.05", was refused or cut, and the dialogue for renaming a column was
+  empty. The dialogue stays open until the name is stored.
+- Fixed: the study hub counted notes of hidden activities, and pages could be empty. A search for "0" listed all notes.
+- Without a connection, or after the session has ended, a message says so in plain words, and the typed text stays. After a new login in
+  another tab, saving goes on in the open page.
+- A half-written note is there again after Escape, or after another note was opened. A half-written reply stays when the list changes.
+- A double click on a reaction took it back at once. A reply was sent twice when the thread could not be loaded after the first time.
+- After sharing a note, the drawer shows the list that contains it.
+- The heatmap showed the figures of an earlier group when its answer came last. A tour to a chapter that no longer exists reloaded the
+  page again and again.
+- Privacy: the export of personal data names the group of a shared note.
 
 ## 1.0.9 (2026-12-26)
 

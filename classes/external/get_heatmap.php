@@ -27,7 +27,7 @@ use local_annotator\local\external_helper;
  * Anonymous heatmap aggregates of a page.
  *
  * @package    local_annotator
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -57,13 +57,16 @@ class get_heatmap extends external_api {
         global $USER;
         $params = self::validate_parameters(self::execute_parameters(), compact('contextid', 'pagekey', 'groupid'));
         [$context, $policy] = external_helper::prepare($params['contextid']);
-        if (!$policy->can_view_heatmap()) {
+        if (
+            !$policy->can_view_heatmap()
+                || !\local_annotator\local\policy\page_access::can_read($context, $params['pagekey'], (int)$USER->id)
+        ) {
             throw new \moodle_exception('errornopermission', 'local_annotator');
         }
         // Teachers limited to their own groups only see their own groups.
         $groups = [];
         $allowed = \local_annotator\local\policy\group_scope::own_groups($policy, $context, (int)$USER->id);
-        foreach (groups_get_all_groups($policy->courseid, 0, 0, 'g.id, g.name') as $g) {
+        foreach (groups_get_all_groups($policy->courseid, 0, 0, 'g.id, g.name', false, true) as $g) {
             if ($allowed === null || in_array((int)$g->id, $allowed, true)) {
                 $groups[] = [
                     'id' => (int)$g->id,

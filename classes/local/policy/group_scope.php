@@ -33,15 +33,20 @@ use context_module;
  *    on at that time) follow their author: staff is read by everyone, a student only by
  *    members of the same group. Replies carry no group and follow the same author rule.
  *    Users with moodle/site:accessallgroups see all groups.
+ *  - Groups without participation only carry messages. They separate nobody, and a note
+ *    that was filed under one by an earlier version follows its author.
  *
  * @package    local_annotator
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class group_scope {
-    /** @var array<string, int[]|null> Request level memo of readable groups. */
+    /** @var array<string, int[]|null> Request level memo of the groups a user is limited to. */
     private static array $memo = [];
+
+    /** @var array<int, int[]> Request level memo of the groups for messages, by course. */
+    private static array $messagegroups = [];
 
     /** @var array<string, array<int, bool>> Request level memo of the members of a user's groups. */
     private static array $mates = [];
@@ -67,7 +72,8 @@ final class group_scope {
     /**
      * Group ids whose shared notes the user may read, or null for no restriction.
      *
-     * The list contains 0 for notes without a group. Those also need can_read_author().
+     * The list contains 0 for notes without a group, and the groups for messages. Those notes also need
+     * can_read_item().
      *
      * @param effective_policy $policy
      * @param context $context
@@ -75,16 +81,8 @@ final class group_scope {
      * @return int[]|null
      */
     public static function readable_groups(effective_policy $policy, context $context, int $userid): ?array {
-        if ($policy->crossgroup) {
-            return null;
-        }
-        $key = $context->id . ':' . $userid;
-        if (!array_key_exists($key, self::$memo)) {
-            $mode = self::group_mode($context, $policy->courseid);
-            $open = $mode !== SEPARATEGROUPS || has_capability('moodle/site:accessallgroups', $context, $userid);
-            self::$memo[$key] = $open ? null : array_merge([0], self::user_groups($policy, $context, $userid));
-        }
-        return self::$memo[$key];
+        $groups = self::own_groups($policy, $context, $userid);
+        return $groups === null ? null : array_merge([0], self::message_groups($policy->courseid), $groups);
     }
 
     /**
@@ -96,8 +94,31 @@ final class group_scope {
      * @return int[]|null
      */
     public static function own_groups(effective_policy $policy, context $context, int $userid): ?array {
-        $groups = self::readable_groups($policy, $context, $userid);
-        return $groups === null ? null : array_values(array_diff($groups, [0]));
+        if ($policy->crossgroup) {
+            return null;
+        }
+        $key = $context->id . ':' . $userid;
+        if (!array_key_exists($key, self::$memo)) {
+            $mode = self::group_mode($context, $policy->courseid);
+            $open = $mode !== SEPARATEGROUPS || has_capability('moodle/site:accessallgroups', $context, $userid);
+            self::$memo[$key] = $open ? null : self::user_groups($policy, $context, $userid);
+        }
+        return self::$memo[$key];
+    }
+
+    /**
+     * Groups of a course that separate nobody.
+     *
+     * @param int $courseid
+     * @return int[]
+     */
+    private static function message_groups(int $courseid): array {
+        global $DB;
+        self::$messagegroups[$courseid] ??= array_map(
+            'intval',
+            $DB->get_fieldset_select('groups', 'id', 'courseid = ? AND participation = 0', [$courseid])
+        );
+        return self::$messagegroups[$courseid];
     }
 
     /**
@@ -134,7 +155,8 @@ final class group_scope {
         if ($groups === null || in_array((int)$item->groupid, $groups, true)) {
             return true;
         }
-        return (int)$item->groupid === 0 && self::can_read_author($policy, $context, (int)$item->userid, $userid);
+        $ungrouped = (int)$item->groupid === 0 || in_array((int)$item->groupid, self::message_groups($policy->courseid), true);
+        return $ungrouped && self::can_read_author($policy, $context, (int)$item->userid, $userid);
     }
 
     /**
@@ -142,6 +164,7 @@ final class group_scope {
      */
     public static function reset_memo(): void {
         self::$memo = [];
+        self::$messagegroups = [];
         self::$mates = [];
     }
 
@@ -197,7 +220,7 @@ final class group_scope {
         if ($context instanceof context_module) {
             $groupingid = (int)get_fast_modinfo($policy->courseid)->get_cm($context->instanceid)->groupingid;
         }
-        $groups = groups_get_all_groups($policy->courseid, $userid, $groupingid, 'g.id');
+        $groups = groups_get_all_groups($policy->courseid, $userid, $groupingid, 'g.id', false, true);
         return array_map('intval', array_keys($groups));
     }
 }

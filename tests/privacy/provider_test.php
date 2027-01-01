@@ -27,7 +27,7 @@ use core_privacy\tests\provider_testcase;
  *
  * @package    local_annotator
  * @category   test
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \local_annotator\privacy\provider
@@ -48,7 +48,9 @@ final class provider_test extends provider_testcase {
         $u1 = $gen->create_and_enrol($course, 'student');
         $u2 = $gen->create_and_enrol($course, 'student');
 
-        $i1 = $plugingen->create_item(['contextid' => $context->id, 'userid' => $u1->id, 'notebody' => 'Note of u1']);
+        $group = $gen->create_group(['courseid' => $course->id, 'name' => 'Lab 1']);
+        $i1 = $plugingen->create_item(['contextid' => $context->id, 'userid' => $u1->id, 'notebody' => 'Note of u1',
+            'groupid' => $group->id, 'visibility' => 'shared']);
         $i2 = $plugingen->create_item(['contextid' => $context->id, 'userid' => $u2->id, 'visibility' => 'shared']);
         $DB->insert_record('local_annotator_replies', (object)['itemid' => $i2->id, 'userid' => $u1->id, 'body' => 'Reply',
             'bodyformat' => FORMAT_PLAIN, 'status' => 0, 'timecreated' => time(), 'timemodified' => time()]);
@@ -64,6 +66,12 @@ final class provider_test extends provider_testcase {
         provider::export_user_data(new approved_contextlist($u1, 'local_annotator', [$context->id]));
         $writer = writer::with_context($context);
         $this->assertTrue($writer->has_any_data());
+        $notes = $writer->get_data([
+            get_string('pluginname', 'local_annotator'),
+            get_string('privacy:annotations', 'local_annotator'),
+        ])->annotations;
+        $this->assertCount(1, $notes);
+        $this->assertSame(['Note of u1', 'Lab 1'], [$notes[0]['note'], $notes[0]['group']]);
 
         provider::delete_data_for_user(new approved_contextlist($u1, 'local_annotator', [$context->id]));
         $this->assertFalse($DB->record_exists('local_annotator_items', ['id' => $i1->id]));

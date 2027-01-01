@@ -17,6 +17,8 @@
 namespace local_annotator;
 
 use local_annotator\external\add_reply;
+use local_annotator\external\create_annotation;
+use local_annotator\external\delete_annotation;
 use local_annotator\external\delete_reply;
 use local_annotator\external\get_heatmap;
 use local_annotator\external\get_page_annotations;
@@ -35,7 +37,7 @@ use local_annotator\local\policy\policy_resolver;
  *
  * @package    local_annotator
  * @category   test
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \local_annotator\local\collaboration\annotation_manager
@@ -495,5 +497,215 @@ final class shared_layer_access_test extends \advanced_testcase {
         $this->assertEqualsCanonicalizing([(int)$note->id, (int)$staff->id], $this->visible_ids($beata));
         $this->assertEqualsCanonicalizing([(int)$alone->id, (int)$staff->id], $this->visible_ids($loner));
         $this->assertCount(3, $this->visible_ids($this->teacher));
+    }
+
+    /**
+     * A group for messages separates nobody: it opens no notes, figures or names of the people in it.
+     */
+    public function test_message_groups(): void {
+        global $DB;
+        set_config('heatmapthreshold', 1, 'local_annotator');
+        $gen = $this->getDataGenerator();
+        // The name puts it in front of the real group, where a new note would be filed.
+        $lunch = $gen->create_group(['courseid' => $this->course->id, 'name' => 'A lunch table', 'participation' => 0]);
+        foreach ([$this->anna, $this->ben, $this->tutor] as $person) {
+            $gen->create_group_member(['groupid' => $lunch->id, 'userid' => $person->id]);
+        }
+        $this->act_as($this->anna);
+        $anchor = ['exact' => 'p<0.05', 'prefix' => '', 'suffix' => '', 'start' => 3, 'end' => 9, 'blockkey' => '0.1'];
+        $new = create_annotation::execute(
+            $this->context->id,
+            'main',
+            '',
+            'shared',
+            'yellow',
+            '',
+            '',
+            'For my lab',
+            false,
+            $anchor
+        );
+        $this->assertEquals($this->groupa->id, $DB->get_field('local_annotator_items', 'groupid', ['id' => $new['id']]));
+        // Filed under the wrong group by an earlier version.
+        $old = $this->item($this->anna, 'shared', ['groupid' => $lunch->id]);
+        $other = $this->item($this->ben, 'shared', ['groupid' => $lunch->id]);
+
+        $this->assertSame([(int)$other->id], $this->visible_ids($this->ben));
+        $this->act_as($this->ben);
+        $this->assert_refused(fn() => get_thread::execute((int)$old->id));
+        $this->assertEqualsCanonicalizing([$new['id'], (int)$old->id], $this->visible_ids($this->tutor));
+        $this->assertEqualsCanonicalizing([$new['id'], (int)$old->id], $this->board_ids($this->tutor));
+        $this->assertCount(3, $this->visible_ids($this->teacher));
+
+        $this->act_as($this->tutor);
+        $heatmap = get_heatmap::execute($this->context->id, 'main', (int)$lunch->id);
+        $this->assertSame(['Alpha'], array_column($heatmap['groups'], 'name'));
+        $this->assertSame(1, $heatmap['totals']['annotators']);
+        $this->act_as($this->teacher);
+        $this->assertSame(['Alpha', 'Beta'], array_column(get_heatmap::execute($this->context->id, 'main')['groups'], 'name'));
+    }
+
+    /**
+     * What everybody sees of a note after its author has moved to another group, or has left the course.
+     */
+    public function test_author_changes_group_or_leaves(): void {
+        $this->act_as($this->anna);
+        $item = $this->item($this->anna, 'shared', ['groupid' => $this->groupa->id]);
+        $carla = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
+        groups_add_member($this->groupa->id, $carla->id);
+        groups_remove_member($this->groupa->id, $this->anna->id);
+        groups_add_member($this->groupb->id, $this->anna->id);
+        policy_resolver::reset_memo();
+        // The note belongs to the group it was written for.
+        $this->assertSame([(int)$item->id], $this->visible_ids($carla));
+        $this->assertSame([], $this->visible_ids($this->ben));
+        // Sharing it anew takes it along.
+        $this->act_as($this->anna);
+        update_annotation::execute((int)$item->id, visibility: 'personal');
+        update_annotation::execute((int)$item->id, visibility: 'shared');
+        $this->assertSame([], $this->visible_ids($carla));
+        $this->assertSame([(int)$item->id], $this->visible_ids($this->ben));
+
+        $manual = enrol_get_plugin('manual');
+        $instance = current(array_filter(enrol_get_instances($this->course->id, true), static fn($i) => $i->enrol === 'manual'));
+        $manual->unenrol_user($instance, $this->ben->id);
+        $this->act_as($this->ben);
+        foreach (
+            [
+                fn() => get_page_annotations::execute($this->context->id, 'main'),
+                fn() => get_thread::execute((int)$item->id),
+                fn() => update_annotation::execute((int)$item->id, note: 'Mine now'),
+            ] as $call
+        ) {
+            $this->assert_refused($call, 'requireloginerror');
+        }
+    }
+
+    /**
+     * Each kind of note against each role: who reads it, and who may change or delete it.
+     *
+     * @param string $visibility
+     * @param string[] $readers
+     * @dataProvider kinds_of_notes
+     */
+    public function test_readers_of_each_kind(string $visibility, array $readers): void {
+        $author = in_array($visibility, ['prompt', 'teacher'], true) ? $this->teacher : $this->anna;
+        $groupid = $visibility === 'shared' ? $this->groupa->id : 0;
+        $item = $this->item($author, $visibility, ['groupid' => $groupid, 'notebody' => 'Text of the author']);
+        $mate = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
+        groups_add_member($this->groupa->id, $mate->id);
+        $people = ['teacher' => $this->teacher, 'tutor' => $this->tutor, 'anna' => $this->anna, 'mate' => $mate];
+        $people['ben'] = $this->ben;
+        $found = [];
+        foreach ($people as $name => $person) {
+            $onpage = $this->visible_ids($person) === [(int)$item->id];
+            try {
+                get_thread::execute((int)$item->id);
+                $direct = true;
+            } catch (\moodle_exception $e) {
+                $direct = false;
+            }
+            // The list of a page and a call with the number of a note agree.
+            $this->assertSame($onpage, $direct, $name);
+            if ($onpage) {
+                $found[] = $name;
+            }
+            if ((int)$person->id !== (int)$author->id) {
+                $this->assert_refused(fn() => update_annotation::execute((int)$item->id, note: 'Changed by ' . $name));
+            }
+        }
+        $this->assertSame($readers, $found);
+        $this->act_as($mate);
+        $this->assert_refused(fn() => delete_annotation::execute((int)$item->id));
+    }
+
+    /**
+     * Kinds of notes and the people who read them.
+     *
+     * @return array
+     */
+    public static function kinds_of_notes(): array {
+        return [
+            'private' => ['personal', ['anna']],
+            'group' => ['shared', ['teacher', 'tutor', 'anna', 'mate']],
+            'prompt of the teacher' => ['prompt', ['teacher', 'tutor', 'anna', 'mate', 'ben']],
+            'note among teachers' => ['teacher', ['teacher', 'tutor']],
+        ];
+    }
+
+    /**
+     * Notes on a page that is hidden or restricted later stay with their authors and are shown to nobody.
+     */
+    public function test_page_is_hidden_later(): void {
+        global $DB;
+        $item = $this->item($this->anna, 'shared', ['groupid' => $this->groupa->id]);
+        set_coursemodule_visible($this->context->instanceid, 0);
+        rebuild_course_cache($this->course->id, true);
+        $this->act_as($this->anna);
+        foreach (
+            [
+                fn() => get_page_annotations::execute($this->context->id, 'main'),
+                fn() => update_annotation::execute((int)$item->id, note: 'Late'),
+                fn() => delete_annotation::execute((int)$item->id),
+            ] as $call
+        ) {
+            $this->assert_refused($call, 'requireloginerror');
+        }
+        $this->assertTrue($DB->record_exists('local_annotator_items', ['id' => $item->id]));
+        $this->assertSame([(int)$item->id], $this->visible_ids($this->teacher));
+    }
+
+    /**
+     * The word list sees everything that follows a less-than sign.
+     */
+    public function test_word_list_after_a_less_than_sign(): void {
+        set_config('wordlist', 'idiot', 'local_annotator');
+        $this->act_as($this->anna);
+        foreach (['p<idiot', 'n<30, you idiot', '<b>IDIOT</b>'] as $text) {
+            $item = $this->item($this->anna, 'personal', ['notebody' => $text]);
+            $result = update_annotation::execute((int)$item->id, visibility: 'shared');
+            $this->assertSame(annotation_manager::STATUS_PENDING, $result['status'], $text);
+        }
+        $item = $this->item($this->anna, 'personal', ['notebody' => 'p<0.05, idiotic']);
+        $this->assertSame(
+            annotation_manager::STATUS_ACTIVE,
+            update_annotation::execute((int)$item->id, visibility: 'shared')['status']
+        );
+    }
+
+    /**
+     * A tutor gets no figures of a discussion that belongs to another group.
+     */
+    public function test_heatmap_of_a_discussion_of_others(): void {
+        set_config('heatmapthreshold', 1, 'local_annotator');
+        $gen = $this->getDataGenerator();
+        $forum = $gen->create_module('forum', ['course' => $this->course->id, 'groupmode' => SEPARATEGROUPS]);
+        $discussion = $gen->get_plugin_generator('mod_forum')->create_discussion([
+            'course' => $this->course->id, 'forum' => $forum->id, 'userid' => $this->ben->id, 'groupid' => $this->groupb->id,
+        ]);
+        $context = \context_module::instance($forum->cmid);
+        $key = 'discussion:' . $discussion->id;
+        // The author was in the other group before.
+        $this->item($this->anna, 'shared', ['contextid' => $context->id, 'pagekey' => $key, 'groupid' => $this->groupb->id]);
+        $this->act_as($this->teacher);
+        $this->assertSame(1, get_heatmap::execute($context->id, $key)['totals']['annotators']);
+        $this->act_as($this->tutor);
+        $this->assert_refused(fn() => get_heatmap::execute($context->id, $key));
+    }
+
+    /**
+     * The name of a tour stays as it was typed.
+     */
+    public function test_name_of_a_tour(): void {
+        $this->act_as($this->teacher);
+        $steps = array_map(fn($i) => ['itemid' => $this->item($this->teacher, 'prompt')->id, 'hint' => 'n<' . $i], [10, 20, 30]);
+        \local_annotator\local\collaboration\tour_manager::save(
+            $this->context,
+            (object)['name' => 'Significant: p<0.05 & more', 'active' => 1, 'steps' => $steps]
+        );
+        $this->act_as($this->ben);
+        $tours = get_page_annotations::execute($this->context->id, 'main')['tours'];
+        $this->assertSame(['Significant: p<0.05 & more'], array_column($tours, 'name'));
+        $this->assertSame(['n<10', 'n<20', 'n<30'], array_column($tours[0]['steps'], 'hint'));
     }
 }
