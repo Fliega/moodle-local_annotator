@@ -79,7 +79,7 @@ under *More > Annotator settings*: off, personal notes only, or *Collaborative b
 |---|---|
 | Unit tests | 83 tests with 337 checks, PostgreSQL and MariaDB |
 | Browser tests | 15 scenarios with 201 steps in Chrome |
-| JavaScript tests | 54 tests, also with a server that refuses, hangs or has ended the login |
+| JavaScript tests | 55 tests, also with a server that refuses, hangs or has ended the login |
 | Data * | 120 learners in six separate groups, 619 notes, 600 replies, a page with 400 paragraphs, backup and two restores |
 | Roles * | learner, tutor with and without a group, teacher, administrator, outsider; also with ids of other people, a wrong session key and too long texts |
 | Changed pages * | text added before a passage, a passage changed, the whole text replaced |
