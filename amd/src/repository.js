@@ -17,7 +17,7 @@
  * Thin wrappers around the plugin's external functions.
  *
  * @module     local_annotator/repository
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

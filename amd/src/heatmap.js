@@ -23,15 +23,15 @@
  * colour alone is not accessible.
  *
  * @module     local_annotator/heatmap
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 import Templates from 'core/templates';
-import Notification from 'core/notification';
 import {getString} from 'core/str';
 import * as Repository from 'local_annotator/repository';
+import {tell} from 'local_annotator/request';
 import {elementOfBlockKey, buildIndex, rangeOf} from 'local_annotator/anchoring';
 import Config from 'core/config';
 
@@ -50,6 +50,7 @@ export default class Heatmap {
         this.opacity = 60;
         this.data = null;
         this.bound = false;
+        this.request = 0;
     }
 
     /**
@@ -70,13 +71,19 @@ export default class Heatmap {
      * @returns {Promise}
      */
     async load() {
+        const request = ++this.request;
         try {
-            this.data = await Repository.getHeatmap(this.studio.config.contextid, this.studio.config.pagekey, this.groupid);
+            const data = await Repository.getHeatmap(this.studio.config.contextid, this.studio.config.pagekey, this.groupid);
+            // Another group was chosen in the meantime.
+            if (request !== this.request) {
+                return;
+            }
+            this.data = data;
             this.groupid = this.data.groupid;
             await this.renderPanel();
             this.apply();
         } catch (e) {
-            Notification.exception(e);
+            tell(e);
         }
     }
 

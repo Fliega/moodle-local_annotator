@@ -71,18 +71,19 @@ under *More > Annotator settings*: off, personal notes only, or *Collaborative b
 ## Quality
 
 <details>
-<summary>54 unit tests, and a page with 400 paragraphs, 619 notes and 600 replies. Not tried on Safari or with screen readers.</summary>
+<summary>83 unit tests, and a page with 400 paragraphs, 619 notes and 600 replies. Not tried on Safari or with screen readers.</summary>
 
 <br>
 
-| What | How much (version 1.0.9, Moodle 5.3) |
+| What | How much (version 1.0.10, Moodle 5.3; the rows marked * were measured with 1.0.9) |
 |---|---|
-| Unit tests | 54 tests with 204 checks, PostgreSQL and MariaDB |
-| Browser tests | 11 scenarios with 112 steps in Chrome |
-| Data | 120 learners in six separate groups, 619 notes, 600 replies, a page with 400 paragraphs, backup and two restores |
-| Roles | learner, tutor with and without a group, teacher, administrator, outsider; also with ids of other people, a wrong session key and too long texts |
-| Changed pages | text added before a passage, a passage changed, the whole text replaced |
-| Layout | drawer in four widths, light and dark; hub, board and tours on a phone and a laptop |
+| Unit tests | 83 tests with 337 checks, PostgreSQL and MariaDB |
+| Browser tests | 15 scenarios with 201 steps in Chrome |
+| JavaScript tests | 55 tests, also with a server that refuses, hangs or has ended the login |
+| Data * | 120 learners in six separate groups, 619 notes, 600 replies, a page with 400 paragraphs, backup and two restores |
+| Roles * | learner, tutor with and without a group, teacher, administrator, outsider; also with ids of other people, a wrong session key and too long texts |
+| Changed pages * | text added before a passage, a passage changed, the whole text replaced |
+| Layout * | drawer in four widths, light and dark; hub, board and tours on a phone and a laptop |
 
 Not tested: Safari, screen readers and the Moodle App. The figures do not replace a trial on your own site; the
 [test plan](https://github.com/Fliega/moodle-local_annotator/blob/main/docs/TEST_PLAN.md) has the cases and the test data.

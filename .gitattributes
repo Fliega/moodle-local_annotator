@@ -12,3 +12,4 @@ SECURITY.md export-ignore
 SUPPORT.md export-ignore
 /docs/TEST_PLAN.md export-ignore
 /tests/real/ export-ignore
+/tests/js/ export-ignore

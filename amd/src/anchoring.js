@@ -33,7 +33,7 @@
  * quote, so no note is ever silently lost.
  *
  * @module     local_annotator/anchoring
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -197,8 +197,9 @@ export const describe = (root, range) => {
     const startnode = index.nodes.find((n) => n.start <= start && n.end > start);
     return {
         exact: index.text.slice(start, end),
-        prefix: index.text.slice(Math.max(0, start - CONTEXT), start),
-        suffix: index.text.slice(end, end + CONTEXT),
+        // An emoji has two units. Half of one is no text, and the server refuses the whole request.
+        prefix: index.text.slice(Math.max(0, start - CONTEXT), start).replace(/^[\uDC00-\uDFFF]/, ''),
+        suffix: index.text.slice(end, end + CONTEXT).replace(/[\uD800-\uDBFF]$/, ''),
         start,
         end,
         blockkey: startnode ? blockKeyOf(root, startnode.node) : '',

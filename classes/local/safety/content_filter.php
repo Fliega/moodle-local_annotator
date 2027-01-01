@@ -24,7 +24,7 @@ namespace local_annotator\local\safety;
  * never filtered: what a student writes for themselves is their business.
  *
  * @package    local_annotator
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -43,7 +43,8 @@ final class content_filter {
         if (trim($list) === '') {
             return false;
         }
-        $plain = \core_text::strtolower(html_to_text($text, 0, false));
+        // Notes are plain text: without the original, everything after "p<" would be taken for a tag and not be checked.
+        $plain = \core_text::strtolower($text . ' ' . html_to_text($text, 0, false));
         foreach (preg_split('/[\s,;]+/u', \core_text::strtolower($list), -1, PREG_SPLIT_NO_EMPTY) as $word) {
             if (preg_match('/(?<!\pL)' . preg_quote($word, '/') . '(?!\pL)/u', $plain)) {
                 return true;

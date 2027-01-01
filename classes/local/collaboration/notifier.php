@@ -32,7 +32,7 @@ use stdClass;
  * the web request.
  *
  * @package    local_annotator
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -51,6 +51,10 @@ final class notifier {
         $author = \core_user::get_user($item->userid);
         $sender = \core_user::get_user($reply->userid);
         if (!$author || $author->deleted || $author->suspended || !$sender) {
+            return;
+        }
+        // The author can have left the course since, or the activity is hidden now.
+        if (!can_access_course(get_course($item->courseid), $author, '', true) || !self::can_open($item, $context, $author)) {
             return;
         }
         $policy = policy_resolver::resolve($context, (int)$author->id);
@@ -96,6 +100,10 @@ final class notifier {
         if (!$context || (int)$item->status !== annotation_manager::STATUS_ACTIVE) {
             return 0;
         }
+        // The message is sent by a task: the shared layer can have been switched off in the meantime.
+        if (!policy_resolver::resolve($context, (int)$item->userid)->is_collaborative()) {
+            return 0;
+        }
         $teacher = \core_user::get_user($item->userid);
         $url = self::item_url($item);
         $a = (object)[
@@ -111,13 +119,7 @@ final class notifier {
             if ((int)$user->id === (int)$item->userid) {
                 continue;
             }
-            if ($context instanceof \context_module) {
-                $cm = get_fast_modinfo($item->courseid, $user->id)->get_cm($context->instanceid);
-                if (!$cm->uservisible) {
-                    continue;
-                }
-            }
-            if (!page_access::can_read($context, (string)$item->pagekey, (int)$user->id)) {
+            if (!self::can_open($item, $context, $user)) {
                 continue;
             }
             $message = new message();
@@ -156,6 +158,24 @@ final class notifier {
         }
         $url->set_anchor('lannot-' . $item->id);
         return $url;
+    }
+
+    /**
+     * Whether a person can open the activity and the page of a note now.
+     *
+     * @param stdClass $item
+     * @param context $context
+     * @param stdClass $user
+     * @return bool
+     */
+    private static function can_open(stdClass $item, context $context, stdClass $user): bool {
+        if (
+            $context instanceof \context_module
+                && !get_fast_modinfo($item->courseid, $user->id)->get_cm($context->instanceid)->uservisible
+        ) {
+            return false;
+        }
+        return page_access::can_read($context, (string)$item->pagekey, (int)$user->id);
     }
 
     /**

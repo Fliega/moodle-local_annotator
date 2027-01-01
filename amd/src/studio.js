@@ -23,7 +23,7 @@
  * of notes this is faster than patching individual cards and keeps the DOM simple.
  *
  * @module     local_annotator/studio
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -35,7 +35,9 @@ import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {add as addToast} from 'core/toast';
 import {getStrings} from 'core/str';
+import {prefetchTemplates} from 'core/prefetch';
 import * as Repository from 'local_annotator/repository';
+import {tell} from 'local_annotator/request';
 import Highlighter from 'local_annotator/highlighter';
 import Popover from 'local_annotator/popover';
 import Heatmap from 'local_annotator/heatmap';
@@ -74,6 +76,8 @@ export default class Studio {
         this.drawer = null;
         this.launcher = null;
         this.saving = new Set();
+        /** @type {Map<string, object>} Typed texts of notes that were closed before they were saved. */
+        this.drafts = new Map();
         this.rtf = new Intl.RelativeTimeFormat(document.documentElement.lang || undefined, {numeric: 'auto'});
     }
 
@@ -90,6 +94,8 @@ export default class Studio {
         this.tags = TAGS.map((tag) => ({tag, label: this.str['tag_' + tag]}));
 
         await this.renderDrawer();
+        // A note can be written after the connection was lost, so its form has to be here before.
+        prefetchTemplates(['local_annotator/composer', 'local_annotator/thread']);
 
         this.highlighter = new Highlighter(this.root, {
             onSelect: (range, rect) => this.onSelect(range, rect),
@@ -328,7 +334,20 @@ export default class Studio {
             cards: list.map((i) => this.cardContext(i)),
             empty: this.str['empty' + tab],
         });
+        // Open threads move to the new cards, because a reply may have been started there.
+        const threads = [...region.querySelectorAll('[data-region="thread"]:not([hidden])')];
+        const focused = document.activeElement;
         await Templates.replaceNodeContents(region, html, js);
+        threads.forEach((thread) => {
+            const card = region.querySelector('[data-region="thread"]#' + thread.id)?.closest('.lannot-card');
+            if (card) {
+                card.querySelector('[data-region="thread"]').replaceWith(thread);
+                card.querySelector('[data-action="thread"]')?.setAttribute('aria-expanded', 'true');
+                if (thread.contains(focused)) {
+                    focused.focus();
+                }
+            }
+        });
     }
 
     /**
@@ -357,8 +376,8 @@ export default class Studio {
         }
         if (await this.save({visibility: 'personal', color, tag, note: '', labels: ''}, anchor)) {
             this.toast(this.str.highlightsaved);
+            window.getSelection().removeAllRanges();
         }
-        window.getSelection().removeAllRanges();
     }
 
     /**
@@ -376,8 +395,13 @@ export default class Studio {
             }
         }
         this.popover.hide();
+        this.keepDraft();
         const visibility = item ? item.visibility : options.visibility;
+        const key = item ? 'edit:' + item.id : JSON.stringify([visibility, this.pendingAnchor.start, this.pendingAnchor.exact]);
+        const saved = {note: item ? (item.note || '') : '', labels: item ? item.labels : ''};
         this.composer = {
+            key,
+            saved,
             item,
             visibility,
             tag: item ? item.tag : (options.tag || ''),
@@ -389,8 +413,8 @@ export default class Studio {
             editing: !!item,
             title: item ? this.str.editnote : this.str[titles[visibility]],
             exact: (item ? item.exact : this.pendingAnchor.exact).slice(0, 300),
-            note: item ? (item.note || '') : '',
-            labels: item ? item.labels : '',
+            ...saved,
+            ...this.drafts.get(key),
             visibility,
             ispersonal: visibility === 'personal',
             isshared: visibility === 'shared',
@@ -418,6 +442,24 @@ export default class Studio {
     defaultColor(tag) {
         return {question: 'pink', confused: 'pink', definition: 'blue', evidence: 'green', examfocus: 'purple'}[tag]
             || 'yellow';
+    }
+
+    /**
+     * Remembers what was typed into the open composer. It is there again when the same note is opened.
+     */
+    keepDraft() {
+        const form = this.drawer.querySelector('[data-region="composerform"]');
+        if (!this.composer || !form) {
+            return;
+        }
+        const {key, saved} = this.composer;
+        const note = form.querySelector('[data-region="note"]').value;
+        const labels = form.querySelector('[data-region="labels"]')?.value ?? saved.labels;
+        if (note !== saved.note || labels !== saved.labels) {
+            this.drafts.set(key, {note, labels});
+        } else {
+            this.drafts.delete(key);
+        }
     }
 
     /**
@@ -467,7 +509,7 @@ export default class Studio {
             }
             return item;
         } catch (e) {
-            Notification.exception(e);
+            tell(e);
             return null;
         } finally {
             this.saving.delete(key);
@@ -509,9 +551,25 @@ export default class Studio {
      */
     async onDrawerClick(e) {
         const btn = e.target.closest('[data-action], [role="tab"], [data-visibility]');
-        if (!btn) {
+        // The second click of a double click must not take the first one back.
+        if (!btn || btn.dataset.busy) {
             return;
         }
+        btn.dataset.busy = '1';
+        try {
+            await this.act(btn);
+        } finally {
+            delete btn.dataset.busy;
+        }
+    }
+
+    /**
+     * Does what a button in the drawer stands for.
+     *
+     * @param {HTMLElement} btn
+     * @returns {Promise}
+     */
+    async act(btn) {
         if (btn.getAttribute('role') === 'tab') {
             this.selectTab(btn.dataset.tab);
             return;
@@ -539,6 +597,7 @@ export default class Studio {
                 break;
             }
             case 'cancel-compose':
+                this.drafts.delete(this.composer?.key);
                 this.closeComposer();
                 break;
             case 'jump':
@@ -629,9 +688,12 @@ export default class Studio {
                 }
                 if (this.composer === c) {
                     window.getSelection().removeAllRanges();
+                    // An own shared note is listed with the own notes, not on the tab where it was written.
+                    this.selectTab(this.tabOf(saved));
                 }
                 this.announce(this.str.saved);
             }
+            this.drafts.delete(c.key);
             // Another note may have been started while this one was saved.
             if (this.composer === c) {
                 this.closeComposer();
@@ -645,10 +707,12 @@ export default class Studio {
             }
             try {
                 await Repository.addReply(item.id, textarea.value);
+                // The reply is stored. If the thread cannot be loaded now, it must not be sent again.
+                textarea.value = '';
                 item.replycount++;
                 await this.loadThread(card, item);
             } catch (err) {
-                Notification.exception(err);
+                tell(err);
             }
         }
     }
@@ -661,6 +725,7 @@ export default class Studio {
     onDrawerKey(e) {
         if (e.key === 'Escape') {
             if (this.composer) {
+                this.keepDraft();
                 this.closeComposer();
             } else {
                 this.toggleDrawer(false);
@@ -696,7 +761,7 @@ export default class Studio {
             }
             return true;
         } catch (e) {
-            Notification.exception(e);
+            tell(e);
             return false;
         }
     }
@@ -730,7 +795,7 @@ export default class Studio {
             await this.renderLists();
             this.toast(this.str.deleted);
         } catch (e) {
-            Notification.exception(e);
+            tell(e);
         }
     }
 
@@ -754,7 +819,7 @@ export default class Studio {
             btn.setAttribute('aria-pressed', result.active ? 'true' : 'false');
             btn.querySelector('.lannot-pill__count').textContent = result.count;
         } catch (e) {
-            Notification.exception(e);
+            tell(e);
         }
     }
 
@@ -790,7 +855,6 @@ export default class Studio {
      * @returns {Promise}
      */
     async loadThread(card, item) {
-        const region = card.querySelector('[data-region="thread"]');
         try {
             const thread = await Repository.getThread(item.id);
             const {html, js} = await Templates.renderForPromise('local_annotator/thread', {
@@ -800,9 +864,13 @@ export default class Studio {
                 hiddencount: thread.hiddencount,
                 canreply: thread.canreply,
             });
-            await Templates.replaceNodeContents(region, html, js);
+            // The list may have been drawn again in the meantime.
+            const region = (card.isConnected ? card : this.drawer).querySelector('#lannot-thread-' + item.id);
+            if (region) {
+                await Templates.replaceNodeContents(region, html, js);
+            }
         } catch (e) {
-            Notification.exception(e);
+            tell(e);
         }
     }
 
@@ -826,7 +894,7 @@ export default class Studio {
             item.replycount = Math.max(0, item.replycount - 1);
             await this.loadThread(card, item);
         } catch (e) {
-            Notification.exception(e);
+            tell(e);
         }
     }
 
@@ -851,7 +919,7 @@ export default class Studio {
             }
             await this.renderLists();
         } catch (e) {
-            Notification.exception(e);
+            tell(e);
         }
     }
 

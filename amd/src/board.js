@@ -25,7 +25,7 @@
  * instant even on a slow connection.
  *
  * @module     local_annotator/board
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -36,6 +36,7 @@ import ModalEvents from 'core/modal_events';
 import {getString, getStrings} from 'core/str';
 import {add as addToast} from 'core/toast';
 import * as Repository from 'local_annotator/repository';
+import {prepare, tell} from 'local_annotator/request';
 
 /**
  * Initialises the board.
@@ -55,6 +56,7 @@ export const init = (selector) => {
         region.textContent = msg;
     };
     let dragged = null;
+    prepare().catch(tell);
 
     /**
      * Position of a card inside its column.
@@ -88,7 +90,7 @@ export const init = (selector) => {
         } catch (e) {
             from.insertBefore(card, before);
             updateCounts(root);
-            Notification.exception(e);
+            tell(e);
         }
     };
 
@@ -168,11 +170,13 @@ export const init = (selector) => {
         root.addEventListener('dragend', cleanup);
     }
 
-    root.addEventListener('click', async(e) => {
-        const btn = e.target.closest('[data-action]');
-        if (!btn) {
-            return;
-        }
+    /**
+     * Does what a button of the board stands for.
+     *
+     * @param {HTMLElement} btn
+     * @returns {Promise}
+     */
+    const act = async(btn) => {
         const card = btn.closest('.lannot-bcard');
         const column = btn.closest('.lannot-col');
         switch (btn.dataset.action) {
@@ -185,7 +189,7 @@ export const init = (selector) => {
                     btn.setAttribute('aria-pressed', result.active ? 'true' : 'false');
                     btn.querySelector('.lannot-pill__count').textContent = result.count;
                 } catch (err) {
-                    Notification.exception(err);
+                    tell(err);
                 }
                 break;
             case 'add-column':
@@ -206,7 +210,7 @@ export const init = (selector) => {
                     window.location.reload();
                 } catch (err) {
                     if (err && err.message) {
-                        Notification.exception(err);
+                        tell(err);
                     }
                 }
                 break;
@@ -216,7 +220,7 @@ export const init = (selector) => {
                     await Repository.setLock(contextid, locked);
                     window.location.reload();
                 } catch (err) {
-                    Notification.exception(err);
+                    tell(err);
                 }
                 break;
             case 'queue-approve':
@@ -227,10 +231,24 @@ export const init = (selector) => {
                         btn.dataset.action === 'queue-approve' ? 'approve' : 'hide', parseInt(li.dataset.replyid, 10) || 0);
                     li.remove();
                 } catch (err) {
-                    Notification.exception(err);
+                    tell(err);
                 }
                 break;
             }
+        }
+    };
+
+    root.addEventListener('click', async(e) => {
+        const btn = e.target.closest('[data-action]');
+        // The second click of a double click must not take the first one back.
+        if (!btn || btn.dataset.busy) {
+            return;
+        }
+        btn.dataset.busy = '1';
+        try {
+            await act(btn);
+        } finally {
+            delete btn.dataset.busy;
         }
     });
 
@@ -326,20 +344,26 @@ const columnDialog = async(courseid, action, columnid, current) => {
     input.id = 'lannot-colname';
     input.className = 'form-control';
     input.maxLength = 255;
-    input.value = current;
+    // The dialogue gets the field as HTML, which holds the attribute only.
+    input.setAttribute('value', current);
     wrap.append(lbl, input);
     const modal = await ModalSaveCancel.create({title, body: wrap.outerHTML, show: true, removeOnClose: true});
     modal.getRoot().on(ModalEvents.shown, () => modal.getRoot()[0].querySelector('#lannot-colname').focus());
-    modal.getRoot().on(ModalEvents.save, async() => {
+    let busy = false;
+    modal.getRoot().on(ModalEvents.save, async(e) => {
+        // The dialogue stays open until the name is stored, else a failure would take it away.
+        e.preventDefault();
         const name = modal.getRoot()[0].querySelector('#lannot-colname').value.trim();
-        if (!name) {
+        if (!name || busy) {
             return;
         }
+        busy = true;
         try {
             await Repository.boardColumn(courseid, action, columnid, name, 0);
             window.location.reload();
-        } catch (e) {
-            Notification.exception(e);
+        } catch (err) {
+            busy = false;
+            tell(err);
         }
     });
 };

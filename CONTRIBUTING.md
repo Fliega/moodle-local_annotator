@@ -14,7 +14,7 @@ agreed first. Security problems are reported privately, see [SECURITY.md](SECURI
 2. Limit the change to one topic.
 3. Follow the [Moodle coding style](https://moodledev.io/general/development/policies/codingstyle). Add language strings to
    `lang/en/local_annotator.php`, in alphabetical order.
-4. Add or update PHPUnit or Behat tests for the changed behaviour.
+4. Add or update PHPUnit, JavaScript or Behat tests for the changed behaviour.
 5. After changes in `amd/src`, rebuild `amd/build` from the Moodle root with
    `npx grunt amd --root=local/annotator`.
 6. Update `CHANGELOG.md`, and `UPGRADING.md` for changes to an API or the database.
@@ -25,7 +25,13 @@ required checks have to pass before a change is merged. The maintainer merges pu
 
 ## Running the tests
 
-From the Moodle root, after setting up
+The JavaScript tests need Node.js 22.15 or later and nothing else. They run in the folder of the plugin:
+
+```bash
+node --test 'tests/js/*.test.mjs'
+```
+
+The others run from the Moodle root, after setting up
 [PHPUnit](https://moodledev.io/general/development/tools/phpunit) and [Behat](https://moodledev.io/general/development/tools/behat):
 
 ```bash

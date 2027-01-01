@@ -10,7 +10,7 @@
  * on light and dark themes.
  *
  * @package    local_annotator
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -1090,6 +1090,17 @@ button.lannot-swatch:focus-visible {
 [data-bs-theme="dark"] .lannot-badge--featured {
     color: #f5d77a;
     background: rgba(255, 214, 10, .12);
+}
+
+/* Message about a lost request, above the drawer and the dialogue for a column. */
+.lannot-notice {
+    position: fixed;
+    top: 4.5rem;
+    left: 1rem;
+    right: 1rem;
+    max-width: 36rem;
+    margin: 0 auto;
+    z-index: 1100;
 }
 
 @media print {

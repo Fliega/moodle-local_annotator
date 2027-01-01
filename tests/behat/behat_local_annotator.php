@@ -25,7 +25,7 @@ use Behat\Mink\Exception\ExpectationException;
  *
  * @package    local_annotator
  * @category   test
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -38,35 +38,6 @@ class behat_local_annotator extends behat_base {
      */
     public function the_session_ends(string $username): void {
         \core\session\manager::destroy_user_sessions($this->get_user_id_by_identifier($username));
-    }
-
-    /**
-     * Saves with an ended session, waits for the message about it and closes the message.
-     *
-     * One step, because the browser tests stop at an open error message after each step.
-     *
-     * @When I press :button in the reading layer and close the message about the ended session
-     * @param string $button
-     */
-    public function i_press_and_close_the_message(string $button): void {
-        $xpath = json_encode($this->find('button', $button)->getXpath());
-        $this->execute_script("document.evaluate($xpath, document, null, 9, null).singleNodeValue.click();");
-        $text = '';
-        for ($i = 0; $i < 100 && $text === ''; $i++) {
-            usleep(100000);
-            $text = (string)$this->evaluate_script("(() => {
-                const message = document.querySelector('.moodle-exception-message');
-                const text = message ? message.textContent.trim() : '';
-                if (text) {
-                    message.closest('.moodle-dialogue-base').querySelector('.closebutton').click();
-                    message.closest('.moodle-dialogue-base').remove();
-                }
-                return text;
-            })()");
-        }
-        if (strpos($text, 'Web service is not available') === false) {
-            throw new ExpectationException("Another message: '$text'", $this->getSession());
-        }
     }
 
     /**
@@ -114,12 +85,12 @@ class behat_local_annotator extends behat_base {
     }
 
     /**
-     * Selects a text of the page and clicks twice on the first colour without waiting for the server.
+     * Selects a text of the page, as with the mouse.
      *
-     * @When I select :text and click twice on a colour in the reading layer
+     * @When I select :text in the reading layer
      * @param string $text
      */
-    public function i_select_and_click_twice(string $text): void {
+    public function i_select(string $text): void {
         $text = json_encode($text);
         $this->execute_script("(() => {
             const walker = document.createTreeWalker(document.querySelector('#region-main'), NodeFilter.SHOW_TEXT);
@@ -136,6 +107,17 @@ class behat_local_annotator extends behat_base {
                 }
             }
         })()");
+        $this->spin(fn() => $this->find('css', '.lannot-pop')->isVisible());
+    }
+
+    /**
+     * Selects a text of the page and clicks twice on the first colour without waiting for the server.
+     *
+     * @When I select :text and click twice on a colour in the reading layer
+     * @param string $text
+     */
+    public function i_select_and_click_twice(string $text): void {
+        $this->i_select($text);
         $colour = $this->find('css', '[data-action="color"]');
         $this->spin(fn() => $colour->isVisible());
         $xpath = json_encode($colour->getXpath());

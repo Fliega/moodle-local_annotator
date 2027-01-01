@@ -35,7 +35,7 @@ use local_annotator\local\collaboration\annotation_manager;
  * removed, so a teacher leaving the institution does not wipe a course design.
  *
  * @package    local_annotator
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -52,6 +52,7 @@ class provider implements
     public static function get_metadata(collection $collection): collection {
         $collection->add_database_table('local_annotator_items', [
             'userid' => 'privacy:metadata:items:userid',
+            'groupid' => 'privacy:metadata:items:groupid',
             'visibility' => 'privacy:metadata:items:visibility',
             'quoteexact' => 'privacy:metadata:items:quoteexact',
             'notebody' => 'privacy:metadata:items:notebody',
@@ -180,6 +181,7 @@ class provider implements
                 foreach ($items as $item) {
                     $data[] = [
                         'visibility' => $item->visibility,
+                        'group' => $item->groupid ? (string)groups_get_group_name($item->groupid) : '',
                         'quote' => $item->quoteexact,
                         'note' => $item->notebody,
                         'colour' => $item->color,

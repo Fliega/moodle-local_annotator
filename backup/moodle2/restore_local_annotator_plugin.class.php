@@ -20,11 +20,11 @@
  * Annotations reference sub pages by id (book chapter, lesson page, forum discussion,
  * wiki page) in their page key and jump back URL. Those ids change on restore and their
  * mappings only exist once the activity itself is restored, so the remapping runs in
- * after_restore_course(), together with the board cards whose annotations come from the
+ * after_restore_module() and after_restore_course(), together with the board cards whose annotations come from the
  * activities.
  *
  * @package    local_annotator
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -134,6 +134,8 @@ class restore_local_annotator_plugin extends restore_local_plugin {
         $oldid = $data->id;
         $data->userid = $this->get_mappingid('user', $data->userid);
         if (!$data->userid) {
+            // Without this, the replies and reactions to this note would be stored with the note before it.
+            $this->set_mapping('local_annotator_item', $oldid, 0);
             return;
         }
         $data->courseid = $this->task->get_courseid();
@@ -228,20 +230,17 @@ class restore_local_annotator_plugin extends restore_local_plugin {
                 $DB->delete_records('local_annotator_boardcards', ['id' => $card->id]);
             }
         }
+    }
 
-        $mapped = $DB->get_records(
-            'backup_ids_temp',
-            ['backupid' => $this->get_restoreid(), 'itemname' => 'local_annotator_item'],
-            '',
-            'id, newitemid'
-        );
-        $modinfo = get_fast_modinfo($courseid);
-        foreach ($mapped as $map) {
-            $item = $DB->get_record('local_annotator_items', ['id' => $map->newitemid], 'id, cmid, pagekey, pageurl');
-            if (!$item || !$item->cmid || !isset($modinfo->cms[$item->cmid])) {
-                continue;
-            }
-            $this->remap_page($item, $modinfo->cms[$item->cmid]->modname);
+    /**
+     * Points the notes of an activity to its new pages. Also runs for a single activity, as from the recycle bin.
+     */
+    public function after_restore_module() {
+        global $DB;
+        $params = ['cmid' => $this->task->get_moduleid()];
+        $items = $DB->get_records('local_annotator_items', $params, '', 'id, cmid, pagekey, pageurl');
+        foreach ($items as $item) {
+            $this->remap_page($item, $this->task->get_modulename());
         }
     }
 

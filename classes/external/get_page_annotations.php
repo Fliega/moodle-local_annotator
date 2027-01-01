@@ -27,7 +27,7 @@ use local_annotator\local\external_helper;
  * Returns the effective policy, annotations, tours and palette of one page.
  *
  * @package    local_annotator
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

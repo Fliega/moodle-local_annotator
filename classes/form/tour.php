@@ -31,7 +31,7 @@ require_once($CFG->libdir . '/formslib.php');
  * drop list builder.
  *
  * @package    local_annotator
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -49,7 +49,7 @@ class tour extends \moodleform {
         $mform->setType('tourid', PARAM_INT);
 
         $mform->addElement('text', 'name', get_string('tourname', 'local_annotator'), ['size' => 50]);
-        $mform->setType('name', PARAM_TEXT);
+        $mform->setType('name', PARAM_RAW_TRIMMED);
         $mform->addRule('name', null, 'required', null, 'client');
         $mform->addRule('name', get_string('maximumchars', '', 255), 'maxlength', 255, 'client');
 

@@ -98,8 +98,11 @@ Feature: Annotator governance, reading layer and study hub
     And I click on "Edit" "button" in the "#lannot-drawer" "css_element"
     And I set the field "Note" to "A long thought"
     And the session of "student1" ends for the reading layer
-    When I press "Save changes" in the reading layer and close the message about the ended session
-    Then the field "Note" matches value "A long thought"
+    When I press "Save changes"
+    Then I should see "You are no longer logged in" in the ".lannot-notice" "css_element"
+    And I click on "Close" "button" in the ".lannot-notice" "css_element"
+    And ".lannot-notice" "css_element" should not exist
+    And the field "Note" matches value "A long thought"
 
   @javascript
   Scenario: A note that was started while another one is saved stays open

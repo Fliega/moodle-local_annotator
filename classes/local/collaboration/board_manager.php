@@ -17,6 +17,7 @@
 namespace local_annotator\local\collaboration;
 
 use context_course;
+use local_annotator\local\anchoring\anchor_validator;
 use local_annotator\local\policy\effective_policy;
 use stdClass;
 
@@ -32,7 +33,7 @@ use stdClass;
  * data simple to back up and restore.
  *
  * @package    local_annotator
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -162,7 +163,7 @@ final class board_manager {
         foreach ($columns as $col) {
             $out[] = [
                 'id' => (int)$col->id,
-                'name' => format_string($col->name, true, ['context' => $context, 'escape' => false]),
+                'name' => $col->name,
                 'rawname' => $col->name,
                 'cards' => $bycolumn[$col->id] ?? [],
             ];
@@ -225,7 +226,7 @@ final class board_manager {
      */
     public static function column(int $courseid, string $action, int $columnid, string $name, int $position): int {
         global $DB, $USER;
-        $name = clean_param(\core_text::substr(trim($name), 0, 255), PARAM_TEXT);
+        $name = \core_text::substr(anchor_validator::clean_text($name), 0, 255);
         $now = time();
         switch ($action) {
             case 'create':

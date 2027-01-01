@@ -29,7 +29,7 @@ namespace local_annotator\local\anchoring;
  * characters are removed because they break CSV exports and some database collations.
  *
  * @package    local_annotator
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

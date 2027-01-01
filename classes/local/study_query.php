@@ -22,7 +22,7 @@ use stdClass;
  * Filtered queries over a user's own annotations, shared by the study hub and the exporters.
  *
  * @package    local_annotator
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -73,11 +73,21 @@ final class study_query {
             $where[] = 'tag = :tag';
             $params['tag'] = (string)$this->filters['tag'];
         }
-        if (!empty($this->filters['q'])) {
+        if ((string)($this->filters['q'] ?? '') !== '') {
             $q = '%' . $DB->sql_like_escape((string)$this->filters['q']) . '%';
             $where[] = '(' . $DB->sql_like('quoteexact', ':q1', false) . ' OR ' . $DB->sql_like('notebody', ':q2', false)
                 . ' OR ' . $DB->sql_like('labels', ':q3', false) . ')';
             $params += ['q1' => $q, 'q2' => $q, 'q3' => $q];
+        }
+        // Notes of activities that are hidden from the person now are not listed, so they must not be counted either.
+        $hidden = array_keys(array_filter(
+            get_fast_modinfo($this->courseid, $this->userid)->get_cms(),
+            static fn($cm) => !$cm->uservisible
+        ));
+        if ($hidden) {
+            [$notin, $hiddenparams] = $DB->get_in_or_equal($hidden, SQL_PARAMS_NAMED, 'hidden', false);
+            $where[] = "cmid $notin";
+            $params += $hiddenparams;
         }
         return [implode(' AND ', $where), $params];
     }

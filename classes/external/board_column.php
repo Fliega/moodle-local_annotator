@@ -25,7 +25,7 @@ use core_external\external_value;
  * Creates, renames, moves or deletes a synthesis board column.
  *
  * @package    local_annotator
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -40,7 +40,7 @@ class board_column extends external_api {
             'courseid' => new external_value(PARAM_INT, 'Course id'),
             'action' => new external_value(PARAM_ALPHA, 'create, rename, move or delete'),
             'columnid' => new external_value(PARAM_INT, 'Column id', VALUE_DEFAULT, 0),
-            'name' => new external_value(PARAM_TEXT, 'Column name', VALUE_DEFAULT, ''),
+            'name' => new external_value(PARAM_RAW, 'Column name, plain text', VALUE_DEFAULT, ''),
             'position' => new external_value(PARAM_INT, 'Target position for move', VALUE_DEFAULT, 0),
         ]);
     }

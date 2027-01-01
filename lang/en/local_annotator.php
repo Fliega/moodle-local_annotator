@@ -18,7 +18,7 @@
  * English strings for local_annotator.
  *
  * @package    local_annotator
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -166,6 +166,7 @@ $string['emptymine'] = 'Select any text on this page to highlight it or add a no
 $string['emptyteaching'] = 'Teaching notes are visible to staff only. Select text and choose "Teaching note".';
 $string['engagementdensity'] = 'Engagement';
 $string['errorcolumnname'] = 'Please enter a column name.';
+$string['errorconnection'] = 'The server cannot be reached, so this did not work. What you typed is still on this page. Try again in a moment.';
 $string['erroremptyreply'] = 'The reply is empty.';
 $string['errorformat'] = 'Unknown export format.';
 $string['errorlocked'] = 'This thread is locked.';
@@ -175,6 +176,8 @@ $string['errornotetoolong'] = 'The note is too long. The limit is {$a} character
 $string['errorquotetoolong'] = 'The selected passage is too long. The limit is {$a} characters.';
 $string['errorratelimit'] = 'You are posting very fast. Please wait a moment and try again.';
 $string['errorreadonly'] = 'The brainstorming session is read only at the moment.';
+$string['errorsession'] = 'You are no longer logged in, so this did not work. What you typed is still on this page. Log in again in another tab, then come back here and try once more.';
+$string['errortimeout'] = 'The server did not answer in time. What you typed is still on this page. Try again in a moment.';
 $string['errortourscollab'] = 'Guided tours need collaborative brainstorming in this activity.';
 $string['errortoursteps'] = 'A tour needs between {$a->min} and {$a->max} stops.';
 $string['errorwindow'] = 'The end must be after the start.';
@@ -305,6 +308,7 @@ $string['privacy:metadata:boardcols'] = 'Columns of the synthesis board.';
 $string['privacy:metadata:core_message'] = 'Notifications about replies and prompts are sent through the messaging system.';
 $string['privacy:metadata:items'] = 'Highlights and notes, private and shared.';
 $string['privacy:metadata:items:color'] = 'Highlight colour.';
+$string['privacy:metadata:items:groupid'] = 'The group a shared note belongs to.';
 $string['privacy:metadata:items:labels'] = 'Personal labels.';
 $string['privacy:metadata:items:notebody'] = 'The note text.';
 $string['privacy:metadata:items:quoteexact'] = 'The highlighted passage.';
